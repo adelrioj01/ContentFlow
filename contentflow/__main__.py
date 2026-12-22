@@ -10,8 +10,9 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .channels import load_channel, resolve_brief, resolve_voice_id, verify_plan_channel
 from .media import check_assets, fit_to_audio, media_duration, render
-from .models import Brief, VideoPlan
+from .models import VideoPlan
 from .planner import create_plan
 from .voice import synthesize
 
@@ -31,6 +32,7 @@ def parser() -> argparse.ArgumentParser:
     source = p.add_mutually_exclusive_group(required=True)
     source.add_argument("--brief", type=Path, help="Creative brief JSON (uses LLM unless --dry-run)")
     source.add_argument("--plan", type=Path, help="Existing render-ready JSON")
+    p.add_argument("--channel", help="Channel profile slug; may also be specified as channel_id in a brief")
     p.add_argument("--voice-provider", choices=["elevenlabs", "edge", "existing", "none"], default="elevenlabs")
     p.add_argument("--voice-id", help="Provider voice override; defaults to environment configuration")
     p.add_argument("--model", help="LLM model override")
@@ -42,20 +44,38 @@ def parser() -> argparse.ArgumentParser:
 def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
     source = args.brief or args.plan
     raw = source.read_text(encoding="utf-8")
-    brief = Brief.model_validate_json(raw) if args.brief else None
+    raw_brief = json.loads(raw) if args.brief else None
+    if args.brief and not isinstance(raw_brief, dict):
+        raise ValueError("Brief must be a JSON object.")
+    embedded_channel = raw_brief.get("channel_id") if raw_brief is not None else None
+    if args.channel and embedded_channel is not None and args.channel != embedded_channel:
+        raise SetupError("The --channel argument conflicts with the brief channel_id.")
+    channel_id = args.channel if args.channel is not None else embedded_channel
+    if channel_id is not None:
+        try:
+            channel = load_channel(root, channel_id)
+        except ValueError as exc:
+            raise SetupError(str(exc)) from exc
+    else:
+        channel = None
+    brief = resolve_brief(raw_brief, channel) if raw_brief is not None else None
     plan = VideoPlan.model_validate_json(raw) if args.plan else None
+    if plan and channel:
+        verify_plan_channel(plan, channel)
+    voice_id = resolve_voice_id(args.voice_id, args.voice_provider, channel)
     public = root / "public"
     if plan:
         check_assets(plan, public, args.voice_provider == "existing")
         if args.voice_provider == "existing" and not plan.voiceover:
             raise ValueError("--voice-provider existing requires a voiceover asset.")
     if args.dry_run:
-        print("Input valid; no API calls made and no output files written.")
+        print(f"Input valid ({channel.profile.channel_id if channel else 'legacy / no channel'}); no API calls made and no output files written.")
         return None
 
     if args.voice_provider == "elevenlabs":
-        if not os.getenv("ELEVENLABS_API_KEY") or not (args.voice_id or os.getenv("ELEVENLABS_VOICE_ID")):
-            raise SetupError("Set ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID, or choose another voice provider.")
+        if not os.getenv("ELEVENLABS_API_KEY") or not voice_id:
+            voice_env = channel.profile.elevenlabs_voice_id_env if channel else "ELEVENLABS_VOICE_ID"
+            raise SetupError(f"Set ELEVENLABS_API_KEY and {voice_env}, or specify --voice-id / another voice provider.")
     if args.brief and (not os.getenv("OPENAI_API_KEY") or not (args.model or os.getenv("CONTENTFLOW_MODEL"))):
         raise SetupError("Set OPENAI_API_KEY and CONTENTFLOW_MODEL to generate a plan from a brief.")
     if args.brief and args.voice_provider == "existing":
@@ -72,11 +92,17 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
     job.mkdir(parents=True)
     manifest = {"job_id": job_id, "status": "running", "stage": "planning", "provider": args.voice_provider,
                 "prompt_version": "v1", "schema_version": "1.0", "source": source.name}
+    if channel:
+        manifest.update(channel_id=channel.profile.channel_id, channel_version=channel.profile.profile_version,
+                        channel_guide_sha256=channel.guide_sha256)
     write_json(job / "manifest.json", manifest)
     try:
+        if channel:
+            write_json(job / "channel.json", channel.profile.model_dump())
+            (job / "channel-guide.md").write_text(channel.guide, encoding="utf-8")
         if brief:
             write_json(job / "brief.json", brief.model_dump())
-            plan = create_plan(brief, root / "prompts" / "v1" / "plan.md", args.model)
+            plan = create_plan(brief, root / "prompts" / "v1" / "plan.md", args.model, channel=channel)
         assert plan is not None
         check_assets(plan, public, args.voice_provider == "existing")
         write_json(job / "plan.json", plan.model_dump(exclude_none=True))
@@ -84,7 +110,7 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
         write_json(job / "manifest.json", manifest)
         if args.voice_provider in {"elevenlabs", "edge"}:
             relative = f"jobs/{job_id}/voice.mp3"
-            synthesize(plan.narration, public / relative, args.voice_provider, args.voice_id)
+            synthesize(plan.narration, public / relative, args.voice_provider, voice_id)
             plan.voiceover = relative
             plan = fit_to_audio(plan, media_duration(public / relative, "audio"))
         elif args.voice_provider == "existing":

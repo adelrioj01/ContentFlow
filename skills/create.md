@@ -1,5 +1,5 @@
 # Create v1
-Input: validated Brief or VideoPlan. Use the planner prompt in prompts/v1 and
+Input: validated, resolved Brief or VideoPlan and optional selected channel profile. Use the general production guide, the selected channel editorial guide, the planner prompt in prompts/v1 and
 validate the output against the VideoPlan contract. Scene captions must reproduce
 the continuous narration in order. Use the configured voice adapter, check audio
 duration and generate Remotion props per run. Render the MP4 in a unique job

@@ -15,7 +15,7 @@ bun install
 
 Set secrets in your shell or a secrets manager (see `.env.example`; it is a template, not automatically loaded).
 For a brief, set `OPENAI_API_KEY` and `CONTENTFLOW_MODEL` to an available model that supports JSON mode.
-For ElevenLabs, set `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` to an authorized voice. Optionally set `ELEVENLABS_MODEL_ID`. Never commit actual credentials.
+For ElevenLabs, set `ELEVENLABS_API_KEY` and the selected channel's voice environment variable (for AInsider: `ELEVENLABS_AINSIDER_VOICE_ID`). Legacy runs without a channel use `ELEVENLABS_VOICE_ID`. Optionally set `ELEVENLABS_MODEL_ID`. Never commit actual credentials.
 
 ## One-command workflow
 
@@ -48,6 +48,30 @@ Optional modes:
 
 Each job saves its own plan, props, manifest and (when rendered) video under `out/jobs/<id>/`. Generated audio lives in `public/jobs/<id>/`. Keep that audio directory with the props if re-rendering. Credentials aren't recorded. External API requests may incur charges. The command never publishes anything.
 
+## Channel profiles
+
+Create a short brief using the selected channel's defaults:
+
+```bash
+python -m contentflow --brief content/brief.ainsider.example.json --dry-run
+python -m contentflow --brief content/brief.ainsider.example.json
+```
+
+The example declares `channel_id: ainsider`. Alternatively select a channel with
+`--channel ainsider` when using a compatible brief. The profile supplies identity,
+audience, language, tone and duration defaults. A brief may override editorial defaults
+but not the profile's brand name, tagline or handle. Conflicting channel IDs and
+mismatched existing-plan branding fail validation. Legacy briefs and plans with no
+channel selection still work unchanged.
+
+The planner reads the general production guide, creation skill and the selected
+channel editorial guide. JSON profiles contain settings; Markdown guides contain
+editorial rules. Each job stores the selected profile, exact guide and guide hash.
+See [channels/README.md](channels/README.md) to add another channel without changing
+pipeline code. Per-channel voice selection avoids accidentally reusing another
+channel's voice; provide the dedicated environment variable or an explicit override.
+This is configuration-based multi-channel support, not tenant isolation or RBAC.
+
 ## Architecture
 
 ```text
@@ -65,9 +89,10 @@ Brief JSON -> planner (optional LLM) -> Pydantic VideoPlan
 - `contentflow/`: Python pipeline, validation and provider adapters.
 - `prompts/v1/`: versioned planner prompt.
 - `config/`: versioned review rubric.
-- `docs/production-guide.md`: editorial workflow and review/approval rules.
+- `docs/production-guide.md`: cross-channel production workflow and review/approval rules.
+- `channels/`: versioned channel configurations and editorial guides.
 - `skills/`: adapted strategy, creation, review, publishing and repurposing contracts.
-- `schemas/`: exported Pydantic JSON schemas for briefs and video plans.
+- `schemas/`: exported Pydantic JSON schemas for briefs, video plans and channel profiles.
 - `src/`: existing Remotion renderer, now accepts configurable branding and per-scene captions.
 - `tests/`: offline contract, adapter and pipeline tests.
 

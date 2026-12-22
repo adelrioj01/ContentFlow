@@ -1,5 +1,5 @@
 # Strategy v1
-Input: client/channel goal, audience, platform, previous topics, available sources.
+Input: client/channel goal, selected channel profile and editorial guide, audience, platform, previous topics, available sources. Use channel defaults unless the brief explicitly refines audience, language, tone or duration.
 Generate multiple distinct candidate angles. Each has a stable ID, hook variants,
 audience promise, outline/payoff, visual direction, target duration, claims to
 verify, risk notes and success metric. Rank on audience fit, novelty, clarity,

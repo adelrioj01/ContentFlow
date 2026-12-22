@@ -1,0 +1,7 @@
+{
+  "schema_version": "1.0",
+  "channel_id": "ainsider",
+  "topic": "Tres errores al utilizar la inteligencia artificial",
+  "objective": "Educar y generar una idea accionable",
+  "constraints": ["No inventar estadísticas", "Evitar introducciones largas"]
+}
