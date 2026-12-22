@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "topic": "Tres errores al utilizar la inteligencia artificial",
+  "audience": "Personas que quieren aplicar la IA a su trabajo",
+  "objective": "Educar y generar una idea accionable",
+  "language": "es",
+  "target_duration_seconds": 30,
+  "brand_name": "AINSIDER",
+  "brand_tagline": "IA PRÁCTICA",
+  "handle": "@AInsider",
+  "tone": "Directo, práctico, dinámico",
+  "source_notes": [],
+  "constraints": ["No inventar estadísticas", "Evitar introducciones largas"]
+}

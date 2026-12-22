@@ -1,71 +1,102 @@
-# Codex Reels Studio
+# ContentFlow
 
-Generador local de vídeos verticales para TikTok, Instagram Reels y YouTube Shorts.
-Codex puede investigar tendencias, crear las ideas y escribir un archivo JSON; Remotion convierte ese archivo en un MP4.
+A local, reproducible short-form video generation pipeline, evolving from a Codex-driven prototype into an independent agentic AI application. Phase 1 separates creative inputs, prompts, validation, voice providers and the existing Remotion renderer.
 
-Canal configurado: **AInsider** (`@AInsider`).
+## Setup
 
-## Qué incluye
+Requirements: Python 3.11+, Bun (or npm), Node.js, FFmpeg/ffprobe and Remotion browser dependencies.
 
-- Formato vertical 1080 × 1920 a 30 FPS.
-- Escenas, colores y duración controlados mediante JSON.
-- Texto y subtítulos animados.
-- Voz opcional con Edge TTS, sin clave API.
-- Música, imágenes y audio propios opcionales.
-- Render completamente local con Remotion.
-
-## Instalación
-
-El proyecto usa Bun, que ya está disponible en este equipo:
-
-```powershell
+```bash
+python -m venv .venv
+# Activate .venv using the command for your shell
+python -m pip install -r requirements.txt
 bun install
 ```
 
-## Uso rápido
+Set secrets in your shell or a secrets manager (see `.env.example`; it is a template, not automatically loaded).
+For a brief, set `OPENAI_API_KEY` and `CONTENTFLOW_MODEL` to an available model that supports JSON mode.
+For ElevenLabs, set `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` to an authorized voice. Optionally set `ELEVENLABS_MODEL_ID`. Never commit actual credentials.
 
-1. Edita `content/example.json`.
-2. Genera la narración:
+## One-command workflow
 
-```powershell
+Validate inputs without spending API credits or rendering:
+
+```bash
+python -m contentflow --plan content/example.json --dry-run
+python -m contentflow --brief content/brief.example.json --dry-run
+```
+
+Generate a complete video from a brief (one LLM request plus TTS and render):
+
+```bash
+python -m contentflow --brief content/brief.example.json
+```
+
+Or render an existing plan with ElevenLabs:
+
+```bash
+python -m contentflow --plan content/example.json
+```
+
+Optional modes:
+
+- `--voice-provider edge`: explicitly use Edge TTS (legacy).
+- `--voice-provider existing`: reuse the plan's existing voiceover in `public/`.
+- `--voice-provider none`: skip narration for silent technical previews (existing music may still play).
+- `--prepare-only`: generate validated props and selected audio without MP4 rendering.
+- `--voice-id`, `--model`: override configured provider values.
+
+Each job saves its own plan, props, manifest and (when rendered) video under `out/jobs/<id>/`. Generated audio lives in `public/jobs/<id>/`. Keep that audio directory with the props if re-rendering. Credentials aren't recorded. External API requests may incur charges. The command never publishes anything.
+
+## Architecture
+
+```text
+Brief JSON -> planner (optional LLM) -> Pydantic VideoPlan
+                                       |
+                          TTS adapter / existing audio
+                                       |
+                   ffprobe + duration fitting + props JSON
+                                       |
+                       Remotion (Zod + React/TypeScript)
+                                       |
+                            MP4 + job manifest
+```
+
+- `contentflow/`: Python pipeline, validation and provider adapters.
+- `prompts/v1/`: versioned planner prompt.
+- `config/`: versioned review rubric.
+- `docs/production-guide.md`: editorial workflow and review/approval rules.
+- `skills/`: adapted strategy, creation, review, publishing and repurposing contracts.
+- `schemas/`: exported Pydantic JSON schemas for briefs and video plans.
+- `src/`: existing Remotion renderer, now accepts configurable branding and per-scene captions.
+- `tests/`: offline contract, adapter and pipeline tests.
+
+## Legacy commands
+
+```bash
 bun run voice
-```
-
-3. Abre la previsualización:
-
-```powershell
 bun run studio
-```
-
-4. Renderiza el MP4:
-
-```powershell
 bun run render
+bun run check
 ```
 
-El resultado se guarda en `out/video.mp4`.
+The original AInsider template (`content/example.json`) remains compatible. New plans must use exact per-scene narration captions if they provide captions; old plans use the existing title/body fallback. Place licensed images and music in `public/images` and `public/music`, reference them in the plan by relative path.
 
-## Imágenes y música
+## Tests
 
-Guarda imágenes en `public/images` y música en `public/music`. En una escena usa una ruta como `images/foto.jpg`. Para música añade al JSON:
+For a real render smoke test without any LLM or speech provider charges, use:
 
-```json
-"music": "music/cancion.mp3"
+```bash
+python -m contentflow --plan content/example.json --voice-provider none
 ```
 
-El volumen se configura de `0` a `1`:
+The host must allow Remotion to run its local rendering server and browser. If necessary, configure `REMOTION_BROWSER_EXECUTABLE` and `REMOTION_CONCURRENCY`.
 
-```json
-"voiceVolume": 1,
-"musicVolume": 0.08
+```bash
+python -m unittest discover -s tests -v
+bun run check
 ```
 
-Utiliza únicamente material propio o con licencia adecuada para redes sociales.
+Phase 1 supports continuous narration and scales scene durations to measured audio length. Caption timing is estimated, not word-aligned. The LLM baseline uses provided source notes; it does not independently verify sources or search the web. Review scores, autonomous agent loops, RAG, cloud scheduling and automatic publication are intentionally not implemented yet. See the production guide and skills for target contracts.
 
-## Workflow con Codex
-
-Pide a Codex:
-
-> Busca tendencias actuales de [NICHO], selecciona una idea verificable y crea un vídeo de 30 segundos. Actualiza `content/example.json`, genera la voz y renderiza el MP4. No publiques nada.
-
-Codex investigará las tendencias con fuentes actuales, escribirá el guion y producirá el archivo final. La publicación continúa siendo manual.
+The previous branch based on MoneyPrinterTurbo is historical third-party-derived work; the current pipeline uses the existing ContentFlow Remotion implementation.

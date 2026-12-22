@@ -1,0 +1,9 @@
+# Strategy v1
+Input: client/channel goal, audience, platform, previous topics, available sources.
+Generate multiple distinct candidate angles. Each has a stable ID, hook variants,
+audience promise, outline/payoff, visual direction, target duration, claims to
+verify, risk notes and success metric. Rank on audience fit, novelty, clarity,
+production feasibility and payoff. Reject duplicates and unsupported assertions.
+Research time-sensitive claims and attach source evidence; don't fabricate trends.
+Hand off the selected candidate as a validated Brief; do not render or publish.
+Execution status: specification; research and ranking are phase 2.
