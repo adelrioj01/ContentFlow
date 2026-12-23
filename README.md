@@ -48,6 +48,20 @@ Optional modes:
 
 Each job saves its own plan, props, manifest and (when rendered) video under `out/jobs/<id>/`. Generated audio lives in `public/jobs/<id>/`. Keep that audio directory with the props if re-rendering. Credentials aren't recorded. External API requests may incur charges. The command never publishes anything.
 
+## Agentic workflow (phase 2)
+
+```bash
+python -m contentflow --brief content/brief.ainsider.example.json --workflow agentic --dry-run
+python -m contentflow --brief content/brief.ainsider.example.json --workflow agentic --plan-only
+```
+
+The optional LangGraph workflow runs research/idea generation, deterministic
+ranking, script/review and visual-plan/review loops. It persists checkpoints,
+request counts and prompt snapshots per job. Opt in to live web search with
+`--web-research`; omit `--plan-only` for voice and render. The original direct
+planner remains the default baseline. See [docs/agentic-workflow.md](docs/agentic-workflow.md)
+for budget flags, recovery and artifact validation.
+
 ## Channel profiles
 
 Create a short brief using the selected channel's defaults:
@@ -87,7 +101,8 @@ Brief JSON -> planner (optional LLM) -> Pydantic VideoPlan
 ```
 
 - `contentflow/`: Python pipeline, validation and provider adapters.
-- `prompts/v1/`: versioned planner prompt.
+- `prompts/v1/`: versioned baseline planner prompt.
+- `prompts/v2/`: specialized agent prompts; `contentflow/agentic/`: LangGraph workflow, request ledger and artifact checks.
 - `config/`: versioned review rubric.
 - `docs/production-guide.md`: cross-channel production workflow and review/approval rules.
 - `channels/`: versioned channel configurations and editorial guides.
@@ -122,6 +137,6 @@ python -m unittest discover -s tests -v
 bun run check
 ```
 
-Phase 1 supports continuous narration and scales scene durations to measured audio length. Caption timing is estimated, not word-aligned. The LLM baseline uses provided source notes; it does not independently verify sources or search the web. Review scores, autonomous agent loops, RAG, cloud scheduling and automatic publication are intentionally not implemented yet. See the production guide and skills for target contracts.
+Phase 1 supports continuous narration and scales scene durations to measured audio length. Caption timing is estimated, not word-aligned. The LLM baseline uses provided source notes; it does not independently verify sources or search the web. The optional phase-2 agentic workflow implements bounded creative review loops and heuristic scores. Calibrated evals, multimodal artifact review, RAG, MCP adapters, cloud scheduling and automatic publication remain future work. See the production guide and skills for target contracts.
 
 The previous branch based on MoneyPrinterTurbo is historical third-party-derived work; the current pipeline uses the existing ContentFlow Remotion implementation.
