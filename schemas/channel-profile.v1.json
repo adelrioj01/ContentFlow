@@ -1,0 +1,76 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "channel_id": {
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "title": "Channel Id",
+      "type": "string"
+    },
+    "profile_version": {
+      "pattern": "^\\d+\\.\\d+(?:\\.\\d+)?$",
+      "title": "Profile Version",
+      "type": "string"
+    },
+    "brand_name": {
+      "minLength": 1,
+      "title": "Brand Name",
+      "type": "string"
+    },
+    "brand_tagline": {
+      "default": "",
+      "title": "Brand Tagline",
+      "type": "string"
+    },
+    "handle": {
+      "minLength": 1,
+      "title": "Handle",
+      "type": "string"
+    },
+    "audience": {
+      "minLength": 1,
+      "title": "Audience",
+      "type": "string"
+    },
+    "language": {
+      "default": "es",
+      "minLength": 1,
+      "title": "Language",
+      "type": "string"
+    },
+    "tone": {
+      "minLength": 1,
+      "title": "Tone",
+      "type": "string"
+    },
+    "target_duration_seconds": {
+      "maximum": 180,
+      "minimum": 5,
+      "title": "Target Duration Seconds",
+      "type": "number"
+    },
+    "elevenlabs_voice_id_env": {
+      "pattern": "^ELEVENLABS_[A-Z0-9_]+_VOICE_ID$",
+      "title": "Elevenlabs Voice Id Env",
+      "type": "string"
+    }
+  },
+  "required": [
+    "channel_id",
+    "profile_version",
+    "brand_name",
+    "handle",
+    "audience",
+    "tone",
+    "target_duration_seconds",
+    "elevenlabs_voice_id_env"
+  ],
+  "title": "ChannelProfile",
+  "type": "object"
+}

@@ -1,14 +1,14 @@
 import {Composition, type CalculateMetadataFunction} from 'remotion';
 import example from '../content/example.json';
 import {SocialVideo} from './SocialVideo';
-import {getDurationSeconds, type VideoProps, videoSchema} from './types';
+import {getDurationFrames, type VideoProps, videoSchema} from './types';
 
 const FPS = 30;
 
 const calculateMetadata: CalculateMetadataFunction<VideoProps> = async ({props}) => {
   const parsed = videoSchema.parse(props);
   return {
-    durationInFrames: Math.ceil(getDurationSeconds(parsed) * FPS),
+    durationInFrames: getDurationFrames(parsed, FPS),
     props: parsed,
     defaultOutName: 'short-video.mp4',
   };

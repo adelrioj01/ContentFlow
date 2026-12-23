@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "channel_id": "ainsider",
+  "profile_version": "1.0",
+  "brand_name": "AINSIDER",
+  "brand_tagline": "IA PRÁCTICA",
+  "handle": "@AInsider",
+  "audience": "Personas que quieren comprender y aplicar la inteligencia artificial en su trabajo y su vida",
+  "language": "es",
+  "tone": "Directo, práctico, dinámico y crítico cuando corresponda",
+  "target_duration_seconds": 30,
+  "elevenlabs_voice_id_env": "ELEVENLABS_AINSIDER_VOICE_ID"
+}

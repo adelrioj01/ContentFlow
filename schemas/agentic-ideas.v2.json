@@ -1,0 +1,75 @@
+{
+  "$defs": {
+    "Idea": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "angle": {
+          "minLength": 1,
+          "title": "Angle",
+          "type": "string"
+        },
+        "hook": {
+          "minLength": 1,
+          "title": "Hook",
+          "type": "string"
+        },
+        "payoff": {
+          "minLength": 1,
+          "title": "Payoff",
+          "type": "string"
+        },
+        "visual_direction": {
+          "minLength": 1,
+          "title": "Visual Direction",
+          "type": "string"
+        },
+        "source_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Ids",
+          "type": "array"
+        },
+        "claims_to_verify": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Claims To Verify",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "angle",
+        "hook",
+        "payoff",
+        "visual_direction"
+      ],
+      "title": "Idea",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "candidates": {
+      "items": {
+        "$ref": "#/$defs/Idea"
+      },
+      "maxItems": 5,
+      "minItems": 3,
+      "title": "Candidates",
+      "type": "array"
+    }
+  },
+  "required": [
+    "candidates"
+  ],
+  "title": "Ideas",
+  "type": "object"
+}

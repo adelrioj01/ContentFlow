@@ -1,0 +1,159 @@
+{
+  "$defs": {
+    "Scene": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "body": {
+          "minLength": 1,
+          "title": "Body",
+          "type": "string"
+        },
+        "durationSeconds": {
+          "maximum": 180,
+          "minimum": 0.5,
+          "title": "Durationseconds",
+          "type": "number"
+        },
+        "accent": {
+          "default": "#B7FF3C",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "title": "Accent",
+          "type": "string"
+        },
+        "image": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Image"
+        },
+        "caption": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Caption"
+        }
+      },
+      "required": [
+        "title",
+        "body",
+        "durationSeconds"
+      ],
+      "title": "Scene",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "headline": {
+      "minLength": 1,
+      "title": "Headline",
+      "type": "string"
+    },
+    "narration": {
+      "minLength": 1,
+      "title": "Narration",
+      "type": "string"
+    },
+    "scenes": {
+      "items": {
+        "$ref": "#/$defs/Scene"
+      },
+      "maxItems": 60,
+      "minItems": 1,
+      "title": "Scenes",
+      "type": "array"
+    },
+    "voiceover": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Voiceover"
+    },
+    "voiceVolume": {
+      "default": 1,
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Voicevolume",
+      "type": "number"
+    },
+    "music": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Music"
+    },
+    "musicVolume": {
+      "default": 0.08,
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Musicvolume",
+      "type": "number"
+    },
+    "handle": {
+      "default": "@AInsider",
+      "minLength": 1,
+      "title": "Handle",
+      "type": "string"
+    },
+    "callToAction": {
+      "default": "S\u00edgueme para m\u00e1s",
+      "minLength": 1,
+      "title": "Calltoaction",
+      "type": "string"
+    },
+    "brandName": {
+      "default": "AINSIDER",
+      "minLength": 1,
+      "title": "Brandname",
+      "type": "string"
+    },
+    "brandTagline": {
+      "default": "IA PR\u00c1CTICA",
+      "title": "Brandtagline",
+      "type": "string"
+    }
+  },
+  "required": [
+    "headline",
+    "narration",
+    "scenes"
+  ],
+  "title": "VideoPlan",
+  "type": "object"
+}

@@ -1,0 +1,36 @@
+"""Deterministic wiring-only provider; not a model or quality demonstration."""
+from __future__ import annotations
+
+import json
+
+from ..agentic.providers import Reply
+
+
+class FixtureProvider:
+    def complete(self, role, prompt, payload, schema):
+        brief = payload["brief"]
+        narration = f"Ejemplo sintético sobre {brief['topic']}. Esta salida comprueba únicamente el funcionamiento del sistema."
+        headline = "Fixture: " + brief["topic"]
+        if role in {"baseline", "visual"}:
+            if role == "visual":
+                headline = payload["approved_script"]["headline"]
+                narration = payload["approved_script"]["narration"]
+            result = {"headline": headline, "narration": narration,
+                      "brandName": brief["brand_name"], "brandTagline": brief["brand_tagline"], "handle": brief["handle"],
+                      "scenes": [{"title": "Ejemplo sintético", "body": "Prueba de integración",
+                                  "durationSeconds": brief["target_duration_seconds"], "caption": narration}]}
+        elif role == "ideas":
+            result = {"candidates": [{"id": f"fixture-{i}", "angle": f"Fixture {i}", "hook": "Fixture hook",
+                                      "payoff": "Fixture payoff", "visual_direction": "Fixture visual"}
+                                     for i in range(1, 4)]}
+        elif role == "rank":
+            result = {"rankings": [{"idea_id": idea["id"], "relevance": 80, "novelty": 80, "hook": 80,
+                                    "payoff": 80, "feasibility": 80, "rationale": "Fixed synthetic ranking"}
+                                   for idea in payload["ideas"]]}
+        elif role == "script":
+            result = {"headline": headline, "narration": narration, "call_to_action": "Sígueme para más", "claims": []}
+        elif role in {"script_review", "visual_review"}:
+            result = {"score": 100, "blocking_issues": [], "improvements": [], "rationale": "Routing fixture, not a quality score"}
+        else:
+            raise ValueError(f"Unknown fixture role: {role}")
+        return Reply(json.dumps(result, ensure_ascii=False))

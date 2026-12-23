@@ -1,0 +1,11 @@
+{
+  "version": "1.0",
+  "scope": "creative_plan_only",
+  "weights": {"hook": 20, "clarity": 20, "payoff": 15, "grounding": 20, "brand_fit": 10, "visual_storytelling": 15},
+  "pass_threshold": 80,
+  "duration_relative_tolerance": 0.2,
+  "minimum_duration_tolerance_seconds": 2,
+  "narration_wpm_warning_range": [100, 210],
+  "caption_chars_per_second_warning": 22,
+  "notes": "Editorial score is a heuristic external judge or human rating, not observed engagement. Deterministic contract checks and subjective ratings are reported separately."
+}
