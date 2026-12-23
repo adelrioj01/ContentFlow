@@ -76,7 +76,7 @@ class Pipeline(unittest.TestCase):
     def test_elevenlabs_adapter_no_network(self):
         calls = {}
         class FakeClient:
-            def __init__(self, api_key):
+            def __init__(self, api_key, **kwargs):
                 calls["key"] = api_key
                 self.text_to_speech = self
             def convert(self, **kwargs):
@@ -98,7 +98,7 @@ class Pipeline(unittest.TestCase):
         payload["scenes"] = [{"title": "Hook", "body": "Example", "durationSeconds": 10, "caption": payload["narration"]}]
         calls = {}
         class FakeOpenAI:
-            def __init__(self, api_key):
+            def __init__(self, api_key, **kwargs):
                 self.chat = types.SimpleNamespace(completions=self)
             def create(self, **kwargs):
                 calls.update(kwargs)

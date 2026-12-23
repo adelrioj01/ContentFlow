@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from ..channels import ChannelContext
 from ..models import Brief, VideoPlan
+from ..telemetry import usage_summary
 from .contracts import Ideas, Rankings, Review, Script, WorkflowConfig
 from .providers import BudgetExceeded, Ledger, OpenAIProvider
 
@@ -228,13 +229,7 @@ def execute(job: Path, bundle: dict, provider=None, *, resume: bool = False) -> 
             raise
         finally:
             rows = ledger.rows()
-            write_json(job / "usage.json", {"attempted_requests": len(rows), "max_requests": config.max_calls,
-                       "input_tokens": sum(row["input_tokens"] or 0 for row in rows),
-                       "output_tokens": sum(row["output_tokens"] or 0 for row in rows),
-                       "web_tool_calls": sum(row["tool_calls"] or 0 for row in rows),
-                       "complete_usage": all(row["status"] == "success" and row["input_tokens"] is not None
-                                             and row["output_tokens"] is not None for row in rows),
-                       "calls": rows})
+            write_json(job / "usage.json", usage_summary(rows, config.max_calls))
         write_json(job / "planning-report.json", state)
         if state.get("status") != "ready_for_render":
             raise PlanningRejected(f"Creative quality gate failed: {state.get('reason', 'unknown')}.")

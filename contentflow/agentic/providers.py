@@ -45,13 +45,13 @@ class OpenAIProvider:
         return self._client
 
     def _invoke(self, fn, **kwargs):
-        from openai import APIConnectionError, APITimeoutError, APIStatusError
         try:
             return fn(**kwargs)
-        except (APIConnectionError, APITimeoutError) as exc:
-            raise TransientProviderError("Provider connection failed.") from exc
-        except APIStatusError as exc:
-            if exc.status_code in {408, 429, 500, 502, 503, 504}:
+        except Exception as exc:
+            from openai import APIConnectionError, APITimeoutError, APIStatusError
+            if isinstance(exc, (APIConnectionError, APITimeoutError)):
+                raise TransientProviderError("Provider connection failed.") from exc
+            if isinstance(exc, APIStatusError) and exc.status_code in {408, 429, 500, 502, 503, 504}:
                 raise TransientProviderError("Transient provider status.") from exc
             raise
 
@@ -64,7 +64,7 @@ class OpenAIProvider:
             response_format={"type": "json_object"},
             max_completion_tokens=self.config.max_output_tokens,
         )
-        usage = result.usage
+        usage = getattr(result, 'usage', None)
         return Reply(result.choices[0].message.content or "", getattr(usage, "prompt_tokens", None),
                      getattr(usage, "completion_tokens", None))
 
@@ -93,7 +93,7 @@ class OpenAIProvider:
                             sources[annotation.url] = {"url": annotation.url, "title": annotation.title or annotation.url}
         if not tool_calls or not sources:
             raise ValueError("Web research returned no attributable sources.")
-        usage = result.usage
+        usage = getattr(result, 'usage', None)
         return Reply(result.output_text, getattr(usage, "input_tokens", None),
                      getattr(usage, "output_tokens", None), list(sources.values()), tool_calls)
 

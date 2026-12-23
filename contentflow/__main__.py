@@ -15,6 +15,7 @@ from .media import check_assets, fit_to_audio, media_duration, render
 from .models import VideoPlan
 from .planner import create_plan
 from .voice import synthesize
+from .telemetry import TraceRecorder
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -67,8 +68,10 @@ def resume_job(args: argparse.Namespace, root: Path) -> Path:
         return job
     manifest.update(status="running", stage="planning")
     write_json(job / "manifest.json", manifest)
+    trace = TraceRecorder(job / "trace.jsonl")
     try:
-        plan = resume_agentic_plan(job)
+        with trace.span("planning_resume"):
+            plan = resume_agentic_plan(job)
         write_json(job / "plan.json", plan.model_dump(exclude_none=True))
         manifest.update(status="planned", stage="done")
         manifest.pop("error_type", None)
@@ -152,6 +155,7 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
     job_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8]
     job = root / "out" / "jobs" / job_id
     job.mkdir(parents=True)
+    trace = TraceRecorder(job / "trace.jsonl")
     manifest = {"job_id": job_id, "status": "running", "stage": "planning", "provider": args.voice_provider,
                 "prompt_version": "v2" if workflow_config else "v1", "schema_version": "1.0",
                 "workflow": args.workflow, "source": source.name}
@@ -165,11 +169,13 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
             (job / "channel-guide.md").write_text(channel.guide, encoding="utf-8")
         if brief:
             write_json(job / "brief.json", brief.model_dump())
-            if workflow_config:
-                from .agentic.workflow import create_agentic_plan
-                plan = create_agentic_plan(root, job, brief, channel, workflow_config)
-            else:
-                plan = create_plan(brief, root / "prompts" / "v1" / "plan.md", args.model, channel=channel)
+            with trace.span("planning"):
+                if workflow_config:
+                    from .agentic.workflow import create_agentic_plan
+                    plan = create_agentic_plan(root, job, brief, channel, workflow_config)
+                else:
+                    plan = create_plan(brief, root / "prompts" / "v1" / "plan.md", args.model,
+                                       channel=channel, job=job, max_output_tokens=args.max_output_tokens)
         assert plan is not None
         check_assets(plan, public, args.voice_provider == "existing")
         write_json(job / "plan.json", plan.model_dump(exclude_none=True))
@@ -182,9 +188,10 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
         write_json(job / "manifest.json", manifest)
         if args.voice_provider in {"elevenlabs", "edge"}:
             relative = f"jobs/{job_id}/voice.mp3"
-            synthesize(plan.narration, public / relative, args.voice_provider, voice_id)
-            plan.voiceover = relative
-            plan = fit_to_audio(plan, media_duration(public / relative, "audio"))
+            with trace.span("voice"):
+                synthesize(plan.narration, public / relative, args.voice_provider, voice_id)
+                plan.voiceover = relative
+                plan = fit_to_audio(plan, media_duration(public / relative, "audio"))
         elif args.voice_provider == "existing":
             if not plan.voiceover:
                 raise ValueError("--voice-provider existing requires a voiceover asset.")
@@ -197,7 +204,8 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
         write_json(job / "manifest.json", manifest)
         if not args.prepare_only:
             video = job / "video.mp4"
-            render(root, props, video)
+            with trace.span("render"):
+                render(root, props, video)
             if args.voice_provider != "none" and not technical_review:
                 media_duration(video, "audio")
             manifest["video"] = video.name
@@ -206,7 +214,8 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
                 from .agentic.workflow import PlanningRejected
                 manifest["stage"] = "technical_review"
                 write_json(job / "manifest.json", manifest)
-                review = review_artifact(video, plan, args.voice_provider != "none" or bool(plan.music))
+                with trace.span("technical_review"):
+                    review = review_artifact(video, plan, args.voice_provider != "none" or bool(plan.music))
                 write_json(job / "artifact-review.json", review)
                 if review["decision"] != "pass":
                     raise PlanningRejected("Rendered artifact failed its technical gate; see artifact-review.json.")

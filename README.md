@@ -62,6 +62,21 @@ request counts and prompt snapshots per job. Opt in to live web search with
 planner remains the default baseline. See [docs/agentic-workflow.md](docs/agentic-workflow.md)
 for budget flags, recovery and artifact validation.
 
+## Evaluation and observability (phase 3)
+
+```bash
+python -m contentflow.evals run --split all --dry-run
+python -m contentflow.evals run --split dev
+```
+
+The benchmark uses 36 synthetic briefs, matched baseline/agentic inputs,
+deterministic plan metrics, optional paid blind model judgments and a human
+review template. Per-run CSV/JSON/Markdown reports distinguish synthetic and
+live results, separately track failures, request count, reported tokens and
+estimated costs with a supplied rate card. Actual MP4 diagnostics and optional
+sampled-frame review are available. Local stage traces and explicit metadata-only
+Langfuse export are supported. See [evaluation and observability](docs/evaluation-and-observability.md).
+
 ## Channel profiles
 
 Create a short brief using the selected channel's defaults:
@@ -137,6 +152,6 @@ python -m unittest discover -s tests -v
 bun run check
 ```
 
-Phase 1 supports continuous narration and scales scene durations to measured audio length. Caption timing is estimated, not word-aligned. The LLM baseline uses provided source notes; it does not independently verify sources or search the web. The optional phase-2 agentic workflow implements bounded creative review loops and heuristic scores. Calibrated evals, multimodal artifact review, RAG, MCP adapters, cloud scheduling and automatic publication remain future work. See the production guide and skills for target contracts.
+Phase 1 supports continuous narration and scales scene durations to measured audio length. Caption timing is estimated, not word-aligned. The LLM baseline uses provided source notes; it does not independently verify sources or search the web. The optional phase-2 agentic workflow implements bounded creative review loops and heuristic scores. Phase 3 adds the paired evaluation harness, real signal diagnostics and optional sampled-frame review. Calibrated live benchmark results, full audiovisual review/repair, RAG, MCP adapters, cloud scheduling and automatic publication remain future work. See the production guide and skills for target contracts.
 
 The previous branch based on MoneyPrinterTurbo is historical third-party-derived work; the current pipeline uses the existing ContentFlow Remotion implementation.

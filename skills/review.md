@@ -8,3 +8,5 @@ Return decision pass/repair/reject, category scores with evidence, blockers,
 warnings, precise repair actions, artifact ID, reviewer/model and timestamp.
 Blocking failures override scores. At most one automatic repair cycle by default.
 Provider errors are not passes. Phase 2: script and visual-plan scores are heuristic, the technical artifact gate inspects actual MP4 metadata and decoding. The full rubric (including semantic visual/audio checks and rights) is not yet automated.
+
+Phase 3: use contentflow.evals for independent paired plan evaluation, FFmpeg signal diagnostics and optional sampled-frame review. Treat heuristic scores and warnings as review inputs, not verified engagement or full compliance.
