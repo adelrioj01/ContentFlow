@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--env-file", type=Path, action="append", default=[], help="Explicit literal local configuration file (repeatable; before subcommand)")
     sub = parser.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run", help="Run a paired plan benchmark")
     run.add_argument("--dataset", type=Path, default=ROOT / "evals/datasets/briefs.v1.jsonl")
@@ -54,6 +55,8 @@ def main():
     export.add_argument("--job", type=Path, required=True)
     args = parser.parse_args()
     try:
+        from ..preflight import load_env_files
+        load_env_files(args.env_file)
         if args.command == "run":
             if args.limit is not None and not 1 <= args.limit <= 100:
                 parser.error("--limit must be 1–100")
@@ -71,14 +74,14 @@ def main():
             if args.live and (not model or not os.getenv("OPENAI_API_KEY")):
                 parser.error("--live requires OPENAI_API_KEY and --model or CONTENTFLOW_MODEL")
             output = args.output or ROOT / "out/evals" / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8])
-            rate = RateCard.model_validate_json(args.rate_card.read_text()) if args.rate_card else None
+            rate = RateCard.model_validate_json(args.rate_card.read_text(encoding="utf-8")) if args.rate_card else None
             summary = run_benchmark(ROOT, args.dataset, output, mode="live" if args.live else "simulated",
                                     split=args.split, limit=args.limit, model=model if args.live else "fixture",
                                     judge_model=args.judge_model, rate=rate, seed=args.seed)
             print(json.dumps(summary, indent=2))
             print(f"Report: {output / 'report.md'}")
         elif args.command == "inspect-media":
-            plan = VideoPlan.model_validate_json(args.plan.read_text())
+            plan = VideoPlan.model_validate_json(args.plan.read_text(encoding="utf-8"))
             report = inspect_media(args.video, plan, not args.no_audio_expected)
             if args.vision_model and report["technical"]["decision"] == "pass":
                 from .vision import review_frames
@@ -102,7 +105,7 @@ def main():
             return 0 if result["publication_ready"] else 1
         elif args.command == "human-summary":
             from .human import summarize_human
-            print(json.dumps(summarize_human(args.ratings, args.mapping, json.loads(args.rubric.read_text())), indent=2))
+            print(json.dumps(summarize_human(args.ratings, args.mapping, json.loads(args.rubric.read_text(encoding="utf-8"))), indent=2))
         elif args.command == "trace":
             print(json.dumps(job_metadata(args.job), indent=2))
         else:

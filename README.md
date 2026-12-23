@@ -157,3 +157,6 @@ bun run check
 Phase 1 supports continuous narration and scales scene durations to measured audio length. Caption timing is estimated, not word-aligned. The LLM baseline uses provided source notes; it does not independently verify sources or search the web. The optional phase-2 agentic workflow implements bounded creative review loops and heuristic scores. Phase 3 adds the paired evaluation harness, real signal diagnostics and optional sampled-frame review. Calibrated live benchmark results, full audiovisual review/repair, RAG, MCP adapters, cloud scheduling and automatic publication remain future work. See the production guide and skills for target contracts.
 
 The previous branch based on MoneyPrinterTurbo is historical third-party-derived work; the current pipeline uses the existing ContentFlow Remotion implementation.
+
+For the local, no-network configuration check and the phase 4 pilot protocol,
+see [Phase 4 real validation](docs/phase4-real-validation.md).

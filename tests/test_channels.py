@@ -21,7 +21,7 @@ PROFILE = ROOT / "channels" / "ainsider.json"
 class Channels(unittest.TestCase):
     def setUp(self):
         self.channel = load_channel(ROOT, "ainsider")
-        self.raw = json.loads(BRIEF.read_text())
+        self.raw = json.loads(BRIEF.read_text(encoding="utf-8"))
 
     def test_profile_defaults_and_brief_overrides(self):
         brief = resolve_brief(self.raw, self.channel)
@@ -38,7 +38,7 @@ class Channels(unittest.TestCase):
                 resolve_brief(self.raw | change, self.channel)
 
     def test_plan_branding_rejected_if_mismatched(self):
-        plan = VideoPlan.model_validate_json(PLAN.read_text())
+        plan = VideoPlan.model_validate_json(PLAN.read_text(encoding="utf-8"))
         verify_plan_channel(plan, self.channel)
         with self.assertRaises(ValueError):
             verify_plan_channel(plan.model_copy(update={"handle": "@other"}), self.channel)
@@ -59,7 +59,7 @@ class Channels(unittest.TestCase):
 
     def test_channel_schema_exports(self):
         for name, cls in [("channel-profile", ChannelProfile), ("channel-brief", ChannelBrief)]:
-            self.assertEqual(json.loads((ROOT / "schemas" / f"{name}.v1.json").read_text()), cls.model_json_schema())
+            self.assertEqual(json.loads((ROOT / "schemas" / f"{name}.v1.json").read_text(encoding="utf-8")), cls.model_json_schema())
 
     def test_snapshot_and_second_channel_without_pipeline_changes(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -73,7 +73,7 @@ class Channels(unittest.TestCase):
                 "handle": "@test", "elevenlabs_voice_id_env": "ELEVENLABS_TEST_VOICE_ID"}
             (root / "channels" / "test-channel.json").write_text(json.dumps(alternate))
             (root / "channels" / "test-channel.md").write_text("Different guide")
-            legacy_plan = json.loads(PLAN.read_text())
+            legacy_plan = json.loads(PLAN.read_text(encoding="utf-8"))
             outputs = []
             for channel_id, identity in [("ainsider", self.channel.profile.model_dump()), ("test-channel", alternate)]:
                 plan = root / f"{channel_id}.json"
@@ -81,12 +81,12 @@ class Channels(unittest.TestCase):
                 args = parser().parse_args(["--plan", str(plan), "--channel", channel_id, "--voice-provider", "none", "--prepare-only"])
                 job = run(args, root)
                 outputs.append(job)
-                manifest = json.loads((job / "manifest.json").read_text())
+                manifest = json.loads((job / "manifest.json").read_text(encoding="utf-8"))
                 self.assertEqual(manifest["channel_id"], channel_id)
-                self.assertEqual(json.loads((job / "channel.json").read_text())["channel_id"], channel_id)
-                self.assertEqual((job / "channel-guide.md").read_text(), load_channel(root, channel_id).guide)
+                self.assertEqual(json.loads((job / "channel.json").read_text(encoding="utf-8"))["channel_id"], channel_id)
+                self.assertEqual((job / "channel-guide.md").read_text(encoding="utf-8"), load_channel(root, channel_id).guide)
                 self.assertEqual(manifest["channel_guide_sha256"], load_channel(root, channel_id).guide_sha256)
-                self.assertEqual(json.loads((job / "props.json").read_text())["handle"], identity["handle"])
+                self.assertEqual(json.loads((job / "props.json").read_text(encoding="utf-8"))["handle"], identity["handle"])
             self.assertNotEqual(*outputs)
 
     def test_dry_run_and_conflicting_cli_channel(self):
@@ -102,14 +102,14 @@ class Channels(unittest.TestCase):
             root = Path(tmp)
             (root / "public").mkdir()
             shutil.copytree(ROOT / "channels", root / "channels")
-            plan = VideoPlan.model_validate_json(PLAN.read_text())
+            plan = VideoPlan.model_validate_json(PLAN.read_text(encoding="utf-8"))
             with patch.dict(os.environ, {"OPENAI_API_KEY": "test-key", "CONTENTFLOW_MODEL": "test-model"}), patch("contentflow.__main__.create_plan", return_value=plan) as planner:
                 job = run(parser().parse_args(["--brief", str(BRIEF), "--voice-provider", "none", "--prepare-only"]), root)
             brief = planner.call_args.args[0]
             self.assertEqual(brief.brand_name, "AINSIDER")
             self.assertEqual(planner.call_args.kwargs["channel"].profile.channel_id, "ainsider")
-            self.assertEqual(json.loads((job / "brief.json").read_text())["audience"], self.channel.profile.audience)
-            self.assertEqual(json.loads((job / "manifest.json").read_text())["channel_id"], "ainsider")
+            self.assertEqual(json.loads((job / "brief.json").read_text(encoding="utf-8"))["audience"], self.channel.profile.audience)
+            self.assertEqual(json.loads((job / "manifest.json").read_text(encoding="utf-8"))["channel_id"], "ainsider")
 
     def test_invalid_non_object_brief_cannot_pass_dry_run(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -120,7 +120,7 @@ class Channels(unittest.TestCase):
 
     def test_selected_channel_guide_appears_in_planner_prompt(self):
         calls = {}
-        payload = json.loads(PLAN.read_text())
+        payload = json.loads(PLAN.read_text(encoding="utf-8"))
         payload.pop("voiceover", None)
         payload["scenes"] = [{"title": "Hook", "body": "Example", "durationSeconds": 10, "caption": payload["narration"]}]
         class FakeOpenAI:

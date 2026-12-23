@@ -56,7 +56,7 @@ def review_frames(path: Path, plan: VideoPlan, duration: float, model: str, job:
         report = {"scope": "sampled_frame_review", "model": model, "sample_times_seconds": [round(t, 3) for t, _ in samples],
                   "judgment": verdict.model_dump(), "publication_authorized": False,
                   "not_evaluated": ["motion", "audio", "unseen_frames", "word_alignment", "rights", "factual_integrity"]}
-        (job / "review.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+        (job / "review.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         return report
     finally:
-        (job / "usage.json").write_text(json.dumps(usage_summary(ledger.rows(), 1), indent=2) + "\n")
+        (job / "usage.json").write_text(json.dumps(usage_summary(ledger.rows(), 1), indent=2) + "\n", encoding="utf-8")

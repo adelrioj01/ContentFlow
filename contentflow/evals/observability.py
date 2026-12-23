@@ -13,7 +13,7 @@ ALLOWED_ROLES = {"baseline", "ideas", "rank", "script", "script_review", "visual
 
 def job_metadata(job: Path) -> dict:
     usage_path = job / "usage.json"
-    usage = json.loads(usage_path.read_text()) if usage_path.is_file() else {}
+    usage = json.loads(usage_path.read_text(encoding="utf-8")) if usage_path.is_file() else {}
     stages = []
     for row in read_trace(job / "trace.jsonl"):
         if row.get("stage") in ALLOWED_STAGES:

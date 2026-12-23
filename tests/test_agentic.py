@@ -16,7 +16,7 @@ from contentflow.channels import load_channel, resolve_brief
 from contentflow.models import VideoPlan
 
 CHANNEL = load_channel(ROOT, "ainsider")
-BRIEF = resolve_brief(json.loads((ROOT / "content/brief.ainsider.example.json").read_text()), CHANNEL)
+BRIEF = resolve_brief(json.loads((ROOT / "content/brief.ainsider.example.json").read_text(encoding="utf-8")), CHANNEL)
 
 
 def review(score=95, blockers=None):
@@ -82,12 +82,12 @@ class GraphTests(unittest.TestCase):
             job = Path(tmp)
             provider = FakeProvider()
             plan = self.generate(job, provider)
-            report = json.loads((job / "planning-report.json").read_text())
+            report = json.loads((job / "planning-report.json").read_text(encoding="utf-8"))
             self.assertEqual(provider.roles, ["ideas", "rank", "script", "script_review", "visual", "visual_review"])
             self.assertEqual(report["selected"]["id"], "second")
             self.assertEqual(plan.brandName, "AINSIDER")
             self.assertEqual(report["status"], "ready_for_render")
-            self.assertEqual(json.loads((job / "usage.json").read_text())["attempted_requests"], 6)
+            self.assertEqual(json.loads((job / "usage.json").read_text(encoding="utf-8"))["attempted_requests"], 6)
             self.assertTrue((job / "checkpoints.sqlite").is_file())
 
     def test_two_revision_loops_and_blocker_overrides_high_score(self):
@@ -124,7 +124,7 @@ class GraphTests(unittest.TestCase):
             plan = resume_agentic_plan(job, next_provider)
             self.assertEqual(next_provider.roles, ["script_review", "visual", "visual_review"])
             self.assertEqual(plan.headline, "Test headline")
-            self.assertEqual(json.loads((job / "usage.json").read_text())["attempted_requests"], 7)
+            self.assertEqual(json.loads((job / "usage.json").read_text(encoding="utf-8"))["attempted_requests"], 7)
             third = FakeProvider()
             resume_agentic_plan(job, third)
             self.assertEqual(third.roles, [])
@@ -143,7 +143,7 @@ class GraphTests(unittest.TestCase):
             with self.assertRaises(PlanningRejected):
                 self.generate(Path(tmp), provider, max_script_revisions=0)
             self.assertNotIn("script_review", provider.roles)
-            report = json.loads((Path(tmp) / "planning-report.json").read_text())
+            report = json.loads((Path(tmp) / "planning-report.json").read_text(encoding="utf-8"))
             self.assertIn("Declared factual claim lacks a source ID.", report["script_reviews"][0]["blocking_issues"])
 
     def test_request_budget_survives_resume(self):
@@ -164,16 +164,16 @@ class GraphTests(unittest.TestCase):
             provider = FakeProvider()
             self.generate(job, provider, web_research=True)
             self.assertEqual(provider.roles[0], "web_research")
-            report = json.loads((job / "planning-report.json").read_text())
+            report = json.loads((job / "planning-report.json").read_text(encoding="utf-8"))
             self.assertEqual(report["evidence"][0]["url"], "https://example.com")
-            self.assertEqual(json.loads((job / "usage.json").read_text())["web_tool_calls"], 1)
+            self.assertEqual(json.loads((job / "usage.json").read_text(encoding="utf-8"))["web_tool_calls"], 1)
 
     def test_retry_attempt_counted(self):
         with tempfile.TemporaryDirectory() as tmp, patch("contentflow.agentic.providers.time.sleep"):
             provider = FakeProvider(transient_role="rank")
             self.generate(Path(tmp), provider)
             self.assertEqual(provider.roles.count("rank"), 2)
-            self.assertEqual(json.loads((Path(tmp) / "usage.json").read_text())["attempted_requests"], 7)
+            self.assertEqual(json.loads((Path(tmp) / "usage.json").read_text(encoding="utf-8"))["attempted_requests"], 7)
 
     def test_cli_plan_only_calls_agentic_without_voice_or_render(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"OPENAI_API_KEY": "test-key", "CONTENTFLOW_MODEL": "fake"}, clear=True):
@@ -185,7 +185,7 @@ class GraphTests(unittest.TestCase):
                 job = run(parser().parse_args(["--brief", str(ROOT / "content/brief.ainsider.example.json"), "--workflow", "agentic", "--plan-only"]), root)
             voice.assert_not_called()
             render.assert_not_called()
-            self.assertEqual(json.loads((job / "manifest.json").read_text())["status"], "planned")
+            self.assertEqual(json.loads((job / "manifest.json").read_text(encoding="utf-8"))["status"], "planned")
 
 
 class ArtifactTests(unittest.TestCase):
@@ -207,7 +207,7 @@ class ArtifactTests(unittest.TestCase):
             self.assertFalse(result["publication_authorized"])
 
     def test_technical_gate_rejects_missing_audio_and_wrong_resolution(self):
-        plan = VideoPlan.model_validate_json((ROOT / "content/example.json").read_text())
+        plan = VideoPlan.model_validate_json((ROOT / "content/example.json").read_text(encoding="utf-8"))
         duration = sum(round(scene.durationSeconds * 30) for scene in plan.scenes) / 30
         with patch("contentflow.agentic.artifact.probe", return_value={"format": {"duration": duration}, "streams": [
             {"codec_type": "video", "width": 720, "height": 1280, "avg_frame_rate": "30/1"}]}), patch("contentflow.agentic.artifact.subprocess.run") as decode:

@@ -33,3 +33,10 @@ The English channel has a separate voice environment variable and optional chann
 `wait-why.assets.json` catalogs original legacy assets. Run the shared `python -m contentflow.assets` command with the manifest and explicit source root to verify or stage local copies. See [migration and preview commands](../docs/wait-why-migration.md). The preview directory is gitignored; publication requires separate rights evidence and release review.
 
 For new story drafts, run the agentic workflow with `--plan-only` first, then attach real backgrounds, persona poses and measured timing to the saved render plan. Preparation stops before voice generation when a story scene still lacks verified visual references.
+
+## Phase 4 pilot
+See [real validation and local preflight](../docs/phase4-real-validation.md).
+The benchmark compares plans using the same channel guide and fixed model before
+routing experiments. Explicit environment files are supported; no credentials
+are implicitly imported from parent directories. The existing human approval
+and release gate remain unchanged.

@@ -54,7 +54,7 @@ def run_arm(root, output, case, arm, channel, brief, config, mode, rubric, rate,
         error_type = type(exc).__name__
         plan = None
     usage_path = job / "usage.json"
-    usage = json.loads(usage_path.read_text()) if usage_path.is_file() else None
+    usage = json.loads(usage_path.read_text(encoding="utf-8")) if usage_path.is_file() else None
     row = {"case_id": case.case_id, "category": case.category, "split": case.split, "arm": arm, "mode": mode,
            "status": status, "error_type": error_type, "elapsed_ms": round((time.monotonic() - start) * 1000),
            "usage": usage, "metrics": plan_metrics(plan, brief, rubric) if plan is not None else None,
@@ -143,7 +143,7 @@ def run_benchmark(root: Path, dataset: Path, output: Path, *, mode: str, split: 
         raise ValueError("Do not judge synthetic fixtures as generated model outputs.")
     cases = load_cases(dataset, split, limit)
     config = WorkflowConfig(model=model, web_research=False)
-    rubric = json.loads((root / "config/eval-rubric.v1.json").read_text())
+    rubric = json.loads((root / "config/eval-rubric.v1.json").read_text(encoding="utf-8"))
     output.mkdir(parents=True, exist_ok=False)
     write_json(output / "experiment.json", {"mode": mode, "model": model, "judge_model": judge_model,
                "seed": seed, "split": split, "case_ids": [c.case_id for c in cases], "workflow_config": config.model_dump(),

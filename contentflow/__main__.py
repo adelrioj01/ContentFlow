@@ -38,6 +38,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--voice-provider", choices=["elevenlabs", "edge", "existing", "none"], default="elevenlabs")
     p.add_argument("--voice-id", help="Provider voice override; defaults to environment configuration")
     p.add_argument("--model", help="LLM model override")
+    p.add_argument("--env-file", type=Path, action="append", default=[], help="Explicit literal local configuration file (repeatable)")
     p.add_argument("--dry-run", action="store_true", help="Validate inputs without API calls or rendering")
     p.add_argument("--workflow", choices=["baseline", "agentic"], default="baseline",
                    help="Direct planner (baseline) or LangGraph multi-agent planning")
@@ -238,7 +239,10 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
 
 def main() -> int:
     try:
-        run(parser().parse_args())
+        from .preflight import load_env_files
+        args = parser().parse_args()
+        load_env_files(args.env_file)
+        run(args)
         return 0
     except SetupError as exc:
         print(str(exc), file=sys.stderr)

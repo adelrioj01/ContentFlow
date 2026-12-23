@@ -24,7 +24,7 @@ from contentflow.models import VideoPlan
 from contentflow.telemetry import TraceRecorder
 
 DATASET = ROOT / "evals/datasets/briefs.v1.jsonl"
-RUBRIC = json.loads((ROOT / "config/eval-rubric.v1.json").read_text())
+RUBRIC = json.loads((ROOT / "config/eval-rubric.v1.json").read_text(encoding="utf-8"))
 
 
 class EvalTests(unittest.TestCase):
@@ -42,7 +42,7 @@ class EvalTests(unittest.TestCase):
             self.assertEqual(result["arms"]["agentic"]["attempted_model_requests"], 12)
             self.assertIsNone(result["arms"]["agentic"]["known_input_tokens"])
             self.assertIsNone(result["paired_mean_agentic_minus_baseline"])
-            self.assertIn("Wiring-only synthetic", (out / "report.md").read_text())
+            self.assertIn("Wiring-only synthetic", (out / "report.md").read_text(encoding="utf-8"))
             self.assertTrue((out / "human-ratings.template.csv").is_file())
             self.assertTrue((out / "results.csv").is_file())
             self.assertTrue((out / "human-review/practical-ai-01/candidate-a.json").is_file())
@@ -81,7 +81,7 @@ class EvalTests(unittest.TestCase):
         case = load_cases(DATASET, "dev", 1)[0]
         channel = load_channel(ROOT, "ainsider")
         brief = resolve_brief(case.brief.model_dump(exclude_none=True), channel)
-        plan = VideoPlan.model_validate_json((ROOT / "content/example.json").read_text())
+        plan = VideoPlan.model_validate_json((ROOT / "content/example.json").read_text(encoding="utf-8"))
         self.assertFalse(plan_metrics(plan, brief, RUBRIC)["contract_pass"])
         rate = RateCard(model="mock", input_per_million=1, output_per_million=2, price_as_of="fixture")
         self.assertIsNone(estimate_cost({"complete_usage": False}, rate, "mock", "live"))
@@ -145,7 +145,7 @@ class MediaTests(unittest.TestCase):
             self.assertFalse(result["publication_authorized"])
 
     def test_vision_fixture_records_sample_scope(self):
-        plan = VideoPlan.model_validate_json((ROOT / "content/example.json").read_text())
+        plan = VideoPlan.model_validate_json((ROOT / "content/example.json").read_text(encoding="utf-8"))
         result = types.SimpleNamespace(choices=[types.SimpleNamespace(message=types.SimpleNamespace(
             content=json.dumps({"visual_relevance":90,"text_readability":90,"visual_variation":80,
                                 "observations":["Fixture"],"blocking_issues":[],"rationale":"Mock"})))],

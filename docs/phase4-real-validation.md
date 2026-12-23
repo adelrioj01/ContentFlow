@@ -1,0 +1,37 @@
+# Phase 4 - real validation pilot (2026-12-23)
+
+## Audit
+- Foundation ref: 34256be87327f87e5793200efab4d19953fd6c30; GitHub Actions reported success, not production validation.
+- Wait Why integration ref: 6920fc98df3f158243af848c12059676825a2bb5 (four commits ahead). It includes story assets and the release gate; preserve this branch and untracked episodes.
+- On Windows, the original suite had 17 errors and 3 skips without UTF-8 reads and FFmpeg on PATH. With explicit UTF-8 reads and local FFmpeg on PATH, all 69 original tests passed.
+- Separate local OpenAI key and model were absent. ElevenLabs key and Wait Why voice setting were present in separate local files. AInsider voice was absent. Presence is not authentication.
+- No live requests, paid charges, or publication performed in this audit.
+
+## Configuration (PowerShell, from repo root)
+Use the existing ignored .env file. Add OPENAI_API_KEY and CONTENTFLOW_MODEL to it using a local editor; never paste credentials into chat, terminal arguments, logs or Git. Use a model ID available to the API project that supports JSON-object chat completions. The existing parent .env contains the installed ElevenLabs setting; alternatively use the repo file only if populated locally. The first explicit file wins, and existing process environment takes precedence over files. Files accept literal NAME=VALUE (optionally quoted), blank lines and whole-line comments; no interpolation or execution. Only known ContentFlow settings are loaded. The preflight checks presence only, never contacts providers.
+
+    $env:PATH = "$(Resolve-Path ../.tools/ffmpeg/bin);$env:PATH"
+    .\.venv\Scripts\python.exe -m contentflow.preflight --channel wait-why --env-file .env --env-file ../.env
+    .\.venv\Scripts\python.exe -m unittest discover -s tests -q
+    bun run check
+
+Use your own existing FFmpeg path if the above local path does not exist. Keep the approved channel voice; do not silently substitute another voice.
+
+## Pilot protocol
+Start with Wait Why dev case wait-why-01, a fictional installment story with known source notes. Same brief, channel guide and generator model for both arms; no web search. Do not enable routing or cache in the first comparison: otherwise the experiment confounds model choice with architecture. Model routing is a subsequent experiment, after measured role-level quality and usage.
+
+    .\.venv\Scripts\python.exe -m contentflow.evals --env-file .env --env-file ../.env run --dataset evals/datasets/wait-why.v1.jsonl --split dev --limit 1 --live --dry-run
+
+This reports a maximum of 15 attempted LLM requests (2 baseline, 13 agentic), or 17 with an independent judge. The default generation cap is 4,000 output tokens per request. These are not USD caps: check live model prices and account credits before authorizing a paid run. The first pilot uses blind human ratings (no paid judge); add a verified rate card with --rate-card if available. Remove --dry-run only with funding and user approval. Record unknown or failed usage as unknown, not zero. Keep the experiment's JSON, CSV, trace, plan files and reviewer ratings locally.
+
+When both plans exist, review anonymized candidates before rendering. Stage cataloged assets and attach verified local paths; story scenes cannot render just from generated text. Render each approved candidate using the same voice, model and settings, with --plan, --channel wait-why and --technical-review. Track chosen assets, human edits/time, spoken characters, actual TTS charges if available, render time and media diagnostics separately for each arm. Do not publish: the release gate and user approval remain required.
+
+Evaluate script quality, hook, coherence, visual storytelling, channel fit, grounding, and potential retention (heuristic; not observed views). Report actual cost from provider billing where available, rate-card estimates otherwise, LLM attempts/latency, narration and render latency, failures, and required human interventions. One pair is a smoke test, not statistically persuasive. Expand to additional fixed briefs only after diagnosing failures and obtaining budget approval.
+
+## Remaining work
+- Validate key, model compatibility, provider balance and voice availability.
+- Rate card and USD guard, per-role model/cost tracking including judge, TTS and failed attempts.
+- Confirm render and visual assets on both real arms, measure actual human intervention and review independently.
+- Compare routing strategies after the fixed-model pilot; no infrastructure/cloud changes yet.
+
+This phase demonstrates experimental design, secrets management, cross-platform debugging, reproducibility, observability and customer-specific deployment readiness.
