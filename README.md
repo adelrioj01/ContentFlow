@@ -101,6 +101,8 @@ pipeline code. Per-channel voice selection avoids accidentally reusing another
 channel's voice; provide the dedicated environment variable or an explicit override.
 This is configuration-based multi-channel support, not tenant isolation or RBAC.
 
+The [Wait, Why? migration](docs/wait-why-migration.md) documents a second channel, local legacy-asset staging and the opt-in story composition. Before any release, run the [shared compliance review](docs/evaluation-and-observability.md#release-review-compliance) on the exact artifact and destination settings.
+
 ## Architecture
 
 ```text

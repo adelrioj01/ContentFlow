@@ -124,3 +124,36 @@ Langfuse ingestion and actual Remotion-generated artifact evaluation remain
 acceptance tasks outside these tests.
 
 Reference: https://langfuse.com/docs/observability/sdk/instrumentation
+
+## Release review compliance
+
+Creative plan scores and technical media checks cannot establish whether a video may be published. `review-release` evaluates the exact rendered job (`video.mp4` and `props.json`) alongside named human review evidence and explicit destination settings. It writes `release-review.json`, records a `compliance_review` trace stage, and returns exit code 1 unless both the technical and declared-evidence gates pass. It never submits content to a platform.
+
+```bash
+python -m contentflow.evals review-release --job out/jobs/JOB --evidence /path/to/evidence.json --destinations /path/to/destinations.json
+```
+
+Keep evidence and destination details in controlled local records. Each destination is an object containing `platform` (youtube, instagram or tiktok), `account`, `visibility`, `metadata` (actual title/caption/settings and explicit boolean `ai_label`), and `publish_at` (ISO timestamp with offset, or null). The same exact objects must occur in the approval. Encode all destination-specific settings inside `metadata`.
+
+The evidence object is described by `contentflow/evals/compliance.py` and the synthetic fixture in `tests/test_compliance.py`. Provide the following fields:
+
+| Field | Required evidence |
+| --- | --- |
+| `artifact_sha256`, `reviewer`, `reviewed_at` | Exact video hash, named reviewer, dated review with timezone. |
+| `inventory_complete`, `asset_usage`, `assets` | Attest full inventory; declare visual, voice, music and sound_effect usage explicitly. List assets with ID, kind, rights status (`cleared`, `denied` or `unknown`) and licence/provenance evidence. `path` must equal the render-plan reference for every referenced file. Include embedded/third-party elements, fonts and other material too. |
+| `claims_review` | Complete inventory of factual claims; independently verified sources, date and jurisdiction where relevant; explicitly identify fictional assumptions and calculations. If no claim exists, give a reason. |
+| `originality` | Original or meaningfully transformed treatment with supporting evidence. Copying is a blocker. |
+| `ai_content` | Classify visual, voice and other audio (`none`, `stylized_or_minor`, `realistic_synthetic`, `unknown`); supply review evidence and voice identity when realistic speech is synthetic. |
+| `destinations` | Repeat exact destinations plus `platform_review` (status, official sources, review date, evidence and violations with severity) and `ai_disclosure` (required/not_required/unknown, applied and rationale). Review actual metadata and platform settings. |
+| `approval` | Explicit creator approval, exact artifact hash, approver, time at/after review and all actual destination objects. |
+| `diagnostics_review` | If signal diagnostics flag freeze, silence, black or peaks, record the exact warning names and rationale from review of the rendered file. Failed technical inspection still blocks. |
+
+`block` means a known serious violation, false claim, denied rights, non-original copying, required disclosure not applied, mismatched artifact or failed technical inspection. `review_required` means evidence is unknown/incomplete, settings differ, or approvals/warnings have not been resolved. Both are release stops. A high creative score cannot override them. `pass` indicates the declared evidence and technical checks are complete; the tool always records `publication_authorized: false`. Platform/rights decisions remain the human reviewer's responsibility. Re-run the gate after changing the artifact, metadata, destination or relevant policy.
+
+Policy sources (accessed for this migration; verify again at release):
+
+- YouTube [community/spam policies](https://support.google.com/youtube/answer/2801973), [copyright](https://support.google.com/youtube/answer/2797466), [originality and monetization](https://support.google.com/youtube/answer/1311392), [AI disclosure](https://support.google.com/youtube/answer/14328491).
+- Instagram [community guidelines](https://srt.facebook.com/help/instagram/477434105621119/), [copyright](https://www.meta.com/help/policies/2202628709913826/), [AI labeling](https://about.fb.com/news/2024/02/labeling-ai-generated-images-on-facebook-instagram-and-threads/) and [transparency updates](https://about.fb.com/news/2024/04/metas-approach-to-labeling-ai-generated-content-and-manipulated-media/).
+- TikTok [community guidelines](https://www.tiktok.com/community-guidelines/en/), [AI-generated content](https://support.tiktok.com/en/using-tiktok/creating-videos/ai-generated-content), [copyrighted sounds](https://support.tiktok.com/en/log-in-troubleshoot/troubleshooting/a-sound-was-removed-from-my-video).
+
+Disclosure rules differ by platform. The gate conservatively requires a label for realistic synthetic audio/visuals where the platform's guidance applies; even fictional art requires a recorded decision. Policies can change, and the gate cannot establish ownership, clearance, factual accuracy or actual platform compliance from unverified declarations. No automated publishing integration exists; the publish skill requires the gate for any future provider or explicitly authorized operator.

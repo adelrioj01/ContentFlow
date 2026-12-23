@@ -1,83 +1,121 @@
-# Wait, Why? — editorial guide (provisional v0.1)
+# Wait, Why? | Channel editorial and production guide
 
-> **Migration status:** This is a working English reconstruction of the confirmed
-> Don Eustaquio production preferences from project discussions and the versioned
-> ContentFlow production guide. The original local channel guide, character sheets
-> and asset files have not been supplied. It is not a verbatim translation and must
-> be reconciled with those sources before promotion to v1.0 or publication.
+## Channel references and identity
 
-## Identity and characters
-- Brand: Wait, Why?; English-language educational entertainment. The tagline and
-  45-second default are working choices. The profile's `@waitwhy-preview` is an
-  internal preview placeholder, not a verified or authorized social account.
-- Reuse the original character artwork, reference sheets, proportions, facial
-  features, clothing, poses and personality; do not generate replacements simply
-  because the audience language changed. Do not invent missing cast members.
-- Proposed localized names: **Don Eustaquio → Professor Eustace** (the original
-  elderly illustrated host); **Jonatan → Johnny** (the recurring name from the
-  earlier scripts, pending confirmation of the original character design and role).
-  Keep legacy names and asset IDs in migration metadata; change audience-facing
-  dialogue, labels and descriptions only. Never assume a visual asset exists.
-- Adapt culturally specific jokes and references for an English-speaking audience;
-  keep the original premise and comedic rhythm when it transfers naturally.
+[El mes de las cuotas](../../mi-canal/episodios/017-el-mes-de-las-cuotas/outputs/el-mes-de-las-cuotas-final.mp4) (episode 017, *The Month of the Installments*) is the latest user-approved reference for visual finish and the complete edit. Match its backgrounds, lighting, objects, phone interfaces, readable figures, movement through the scene, narration, sound effects and ending. The [before-and-after comparison](../../mi-canal/episodios/017-el-mes-de-las-cuotas/work/comparativa-v3-v4-final.jpg) shows the expected quality level.
 
-## Editorial approach
-- Explain why everyday phenomena work the way they do: economics, technology,
-  human behavior and ordinary mysteries. Lead with a concrete question, tension
-  or surprising contrast; do not use generic introductions.
-- Use original storytelling, precise examples and a clear reveal/payoff. Write
-  natural conversational English rather than literal word-for-word translation
-  of Spanish idioms. Humor should clarify the idea, not rely on harassment,
-  stereotypes or deception.
-- Separate fictional examples, established facts, opinions and uncertain claims.
-  Preserve sources for material claims and do not invent facts for stronger hooks.
-- Adapt older scripts into genuinely useful original episodes; do not simply
-  repost duplicates. Choose the most suitable duration for each brief.
+[La bofetada de Jonatan](../../mi-canal/episodios/015-la-bofetada-de-jonatan/outputs/la-bofetada-de-jonatan-ritmo-agil.mp4) (episode 015, *Johnny's Slap*) remains the reference for character identity, framing, acting, pacing and visual comedy. Use its [character sheets](../../mi-canal/episodios/015-la-bofetada-de-jonatan/outputs/pixel-art/personajes-vistas.png), [poses](../../mi-canal/episodios/015-la-bofetada-de-jonatan/outputs/pixel-art/poses/) and [scenes](../../mi-canal/episodios/015-la-bofetada-de-jonatan/outputs/pixel-art/escenarios-vistas.png) to preserve that identity. Keep the pixel-art aesthetic across characters, environments, objects and effects. Render text with clean typography at delivery resolution.
 
-## Script review and improvement
-- Generate candidate ideas and rank relevance, hook, payoff, novelty and feasibility.
-- Draft and critique narration; revise specific weaknesses in the existing bounded
-  LangGraph script writer/critic loop. Keep the approved narration unchanged when
-  creating the visual plan. Apply the existing blockers and 80-point heuristic gate.
-- Maintain continuous, natural narration. Expand the argument or joke instead of
-  inserting unnecessary long audio pauses. Preserve deliberate short comic timing
-  where it helps the payoff; do not pad the video.
-- Review English idioms, pronunciation, pacing, clarity, payoff and cultural
-  references. Do not claim that a heuristic score predicts measured retention.
+These links point to the original local `mi-canal` archive and its approved references when this repository is checked out beside that archive. The [asset manifest](wait-why.assets.json) records the source-relative paths and content hashes used for local preview. Use the existing assets where appropriate and keep their original names, source files and version history intact. Media availability in a repository or on another machine depends on the approved asset inventory and the configured original-channel location.
 
-## Visual and sound direction
-- Reuse original character illustrations, expression variants, props, backgrounds,
-  animations and visual styles once recovered and rights/provenance checked.
-- Maintain recognizable character identity across scenes. Distinct actions and
-  useful composition changes should communicate new beats; motion for its own sake
-  is not the goal. Review visual pacing with the existing bounded visual-plan loop;
-  review the actual rendered video separately.
-- Retain 9:16 framing, legible captions, safe placement, high contrast and caption
-  text that exactly follows approved narration. Check actual alignment manually;
-  legacy timing is estimated.
-- Use varied, purposeful sound effects with good comic timing; avoid repetitive
-  cues and music or effects that mask speech. Use only owned or licensed assets.
-- Produce speech through the authorized ElevenLabs API, not browser automation.
-  Test the original authorized voice's English performance before deciding whether
-  to retain it. Configure `ELEVENLABS_WAIT_WHY_VOICE_ID` independently; no voice ID
-  or credential is stored here.
+Johnny (originally Jonatan) is a street-smart, impulsive young man aged 20–25. He keeps his blue tracksuit with cyan stripes, wraparound glasses and direct way of speaking. Use natural informal English appropriate to his age and personality: “twenty bucks” (US) or “twenty quid” (UK), “cash,” “the weekend,” “sneakers” (US) or “trainers” (UK). Choose expressions that fit the scene and avoid forced slang. The narrator and Professor Eustace speak clearly. Professor Eustace (originally Don Eustaquio) keeps his round glasses, grey hair, moustache and checked jacket. He explains a concept calmly in response to what has just happened to Johnny. Adapt the setting, light and palette to the topic. Use cyan and coral to distinguish values or alerts when that improves readability.
 
-## Review and publication
-- Reuse ContentFlow's shared production guide, review rubric, LangGraph gates,
-  paired evals, technical MP4 checks and optional sampled-frame diagnostics. New
-  policy, rights, factual, natural-English and full audiovisual checks are proposed
-  acceptance requirements, not newly implemented checks.
-- Review the real video, audio, subtitles and visuals with a human before use.
-  Missing evidence, unlicensed media or required disclosure is a blocker even if
-  the creative score is high. Document synthetic-media disclosure where required.
-  Check platform policies at the time of publishing. No fake engagement, unauthorized
-  automation, misleading identity or use of a new account to evade enforcement.
-- Require explicit approval for exact artifact, destination, account, visibility
-  and metadata. No publishing is performed by this channel profile.
-- Compare real pilot outcomes separately from offline test success. Preserve
-  profiles, guide/prompt snapshots, results and provenance without exposing secrets.
+### Character names and localization
 
-## Promotion to v1.0
-Reconcile this draft line by line with the original local Spanish guide; recover all
-canonical character references and names; verify rights, voice and account identity;
-review English adaptation with the owner. Do not silently drop legacy requirements.
+Use the following initial English display names while retaining the original character artwork, personality, relationships and stable asset identifiers. The first two names are the user's initial proposals. The supporting role labels are editorial defaults for review.
+
+| Original character or role | English display name | Localization |
+| --- | --- | --- |
+| Don Eustaquio (`don-eustaquio`) | Professor Eustace | Calm, patient explainer. Preserve his established appearance. |
+| Jonatan (`jonatan`) | Johnny | Impulsive, outspoken young adult. Preserve the blue tracksuit, cyan stripes and wraparound glasses. |
+| Narrador | Narrator | Clear, natural English narration. |
+| Crush (`crush`, episode 015) | Johnny's crush | Preserve the original role and artwork. If a personal name is needed, propose Jess for approval. |
+| Cura (`cura`, episode 015) | The Priest / Father | Preserve the role, appearance and deadpan reaction. Use the form of address that fits the dialogue. |
+| Árbitro (episode 016) | The Referee / Ref | Preserve the original referee role and visual gag. Use the sport's established English vocabulary. |
+| Mamá (episode 014) | Mom / Mum | Preserve the voice/hand role; use the approved regional spelling. |
+| Vendedor (episode 001) | Shopkeeper | Preserve the historical supporting role. |
+| Lucía / Mateo (episode 001) | Lucy / Matthew (proposed) | Preserve these precursor characters when adapting their original story; Johnny later replaced Lucía in the recurring format. |
+
+Retain any additional original cast members encountered in archived episodes. Translate their on-screen and spoken role labels, document the connection to their original asset identifiers and ask for approval before assigning a new proper name that changes their identity.
+
+Write natural, broadly intelligible English until the user chooses the primary English-speaking market and accent. Keep one spelling, vocabulary and pronunciation convention per episode thereafter. Localize idioms, situations and cultural references so the audience understands the joke. Preserve a Spanish setting when it is part of the story and establish its context clearly. For financial and economic examples, choose currency, institutions, consumer-protection terms and date conventions based on the story and the approved market. Recalculate all figures if localizing a monetary example; retain the original currency when it is a sourced fact. Treat country-specific products, laws and advice as jurisdiction-specific and verify the corresponding local rules before changing them. Identify fictional examples and their assumptions. Avoid importing Spanish-specific terminology or assuming the original account's audience or time zone represents the English channel.
+
+## How agents work together
+
+- Add the user's general preferences and corrections to this guide when they arrive, and apply them to the current episode where relevant. Preserve approved versions.
+- **Coordinator.** Organize the stages, preserve the approved version, assign files and blocks to agents and share dependencies. At integration, check shot changes, timing marks and continuity between blocks.
+- **Production agents.** Prepare the assigned script, visual assets, scene blocks or sound. Work in parallel where blocks are independent. Deliver the asset or cut, its timing marks and a sample of the relevant segment. Before production, confirm the script, character/scene sheets, framing, 30 fps and join points with the coordinator.
+- **Independent reviewer.** Review the script, design tests and integrated cuts. Compare the result against the script and episodes 015 and 017, identify specific flaws and verify corrections. The producer implements changes. The user approves the script and visual cut.
+
+## 1. Script and approval
+
+- If no topic has been chosen, research ideas in vidIQ and propose three to five with a hook, supporting signal and source link. If the user has chosen the topic, move to the script. Study other creators' videos for themes, hooks and script structure. Consult transcripts when useful for analysing the opening, explanation or payoff. Build animation, camera work, characters, backgrounds and effects from the original script and the channel's own assets.
+- Select relevant comparable videos. Record links, credits and findings in `work/loop-produccion.md`. If vidIQ fails, continue with available sources or consult the [original ideas bank](../../mi-canal/IDEAS.md) when a topic is needed, localizing ideas and checking their applicability to the English audience. Verify claims against primary sources and recalculate examples. Identify fictional figures.
+- Open with voice and a hook the viewer can picture or see. Choose the entrance that best serves the story and vary its structure between episodes. Set up a situation (“Imagine…”), ask a question (“What happens if…?”), put the viewer in the scene (“You're at the grocery store…”), start in the middle of a conversation or tell the viewer what happened to Johnny. Review recent openings so no formula becomes automatic. Prioritize the situation or the viewer's curiosity when it makes a stronger hook. Johnny's name can appear later.
+- Give Johnny a decision, a visible consequence and a gag that leads into the explanation. Show the concept through an action, object or changing figure. Return to Johnny for a payoff connected to the story. Avoid profanity.
+- Find a surreal comic moment that grows out of the scene. Start from an everyday action and exaggerate its consequence until something absurd happens that the viewer can understand visually. In episode 015, the shockwave from the slap travels across the valley and shakes the church bell in the neighbouring village. Devise a new exaggeration for each story and keep its cause visible. Johnny or Professor Eustace can react with complete deadpan composure to sharpen the joke.
+- Write dialogue and actions shot by shot. Read the script at a natural pace, including the ending, and aim to exceed **60 seconds**. If the episode is short, try an action, reaction or example that adds information or humour. Prioritize the pace and energy of episode 015 and keep the tighter cut when the story works better in less time.
+- Finish with the story's payoff. Integrate a polished **Follow** button, centred near the bottom of the frame for roughly 1–2 seconds. Episode 017 uses 1.5 seconds, a smooth entrance, tap, change to **✓ Following** and a brief synchronized confirmation sound. Leave clean space beneath the action and ensure the button clears characters and captions. Skip a fixed farewell line, dedicated outro shot or an animation that unnecessarily extends the video. The reference implementations are `mi-canal/episodios/017-el-mes-de-las-cuotas/work/cierre.py` and `mi-canal/herramientas/cierre/`. Retain the timing, animation and sound where appropriate, and localize the text for the approved platform (for example **Subscribe** / **Subscribed** if the destination requires it).
+- Review the script using section 5 and obtain explicit approval. Approval unlocks design and the visual cut. If dialogue changes after approval, present the revised version for approval.
+
+## 2. Episode design and visual cut
+
+1. **Plan.** After script approval, the coordinator prepares a shot-by-shot inventory of characters, camera angles, poses, expressions, backgrounds, props, contact/support points and effects. Mark reusable assets, elements that need creating and resources shared between shots. Assign assets and scenes that can be developed independently.
+2. **Design.** Prepare front and side views when new views are needed. Add three-quarter views, expressions and intermediate poses as the action requires. Generate full-body sprites with hands and feet within the frame. Professor Eustace can appear as a half-body sprite. Save individual PNGs with transparency and check for halos against the background. Give original environments the pixel-art finish of episode 017. Compare tests against the channel references and refine detail, depth and lighting until characters and backgrounds inhabit the same world. Keep the horizon, lighting and reference points consistent between views. Prepare independent object sprites when they move separately. When a character holds or manipulates an object, draw integrated poses with the hands, sleeves and object together. Reuse an approved reference sprite or pose whenever it meets the scene's needs; only prepare new variants when required.
+3. **Test, review and correct.** Production agents compose a vertical sample per shot and short tests for challenging gestures. The reviewer compares character scale with doors, counters and other characters at equivalent depth. Check contact and support, shadows, grips, eyelines and continuity. For important movements, review the clip at normal speed and then inspect preparation, contact and result frame by frame. Confirm the hands follow the object, clothing retains its texture and outlines remain clean. If any element fails, the producer revises the character, pose, background or framing and retests the shot and both joins. Record reused, added and corrected elements.
+4. **Animate.** Use key poses, glances and brief movements when they communicate the gesture. Use the [version B contact-pose comparison](../../mi-canal/episodios/015-la-bofetada-de-jonatan/outputs/don-eustaquio-comparativa-poses.mp4) for contact gestures. Draw the preparation, first contact, grip and final pose as needed. Keep the character's anchor, scale and texture consistent across poses. Add intermediate drawings where a change looks abrupt. When a character reaches out, verify that the arm originates from the shoulder, the elbow and wrist follow the gesture and the hand reaches the object. Avoid floating arm overlays or stretching limbs to cover distance. Adjust the pose, the character's position or the framing when a reach fails. Give listening characters a reaction through their eyes or posture. When an object changes state, show the cause and track the object between shots. Keep pixel art crisp and render text and numbers at delivery resolution.
+   - Run a self-improvement loop for each setting and featured object. Build a candidate, compare it against the references, identify specific defects in perspective, depth, shadows, textures and silhouette, correct them and review again. Record A/B comparisons of the same shots and repeat until every criterion scores above 7. Apply the same standard to props, interfaces and graphics, including details that appear in close-ups. Try ImageGen environments when an existing asset cannot meet the desired level of detail. Prepare furniture, accessories and products as transparent independent sprites when they must move, receive shadows or occlude characters. Assess candidates with the characters composited into the frame before selecting them. Check the relative scale of feet and furniture, viewpoint, lighting, contact shadows and transparency halos against the final background.
+   - For phones, graphics and on-screen data, compose text at the final delivery resolution, even when the background and sprites have a lower drawing resolution. In phone interfaces, use clear hierarchy, contrast, margins and readable cards. Notifications appear as animated pop-ups with an identifiable origin. In a sequence, each card enters and displaces the previous ones, as in episode 017. Give the viewer time to read and check the amounts, dates and statuses shown.
+   - Verify the full trajectory of every moving character and object, including feet, contact points, depth, occlusions and furniture collisions. If a character walks around a table, show movement into the clear space, the turn and the pass in front of or behind the table, with consistent occlusion. Inspect several frames during the motion in addition to the beginning and end. When a purchased item reappears, keep its design, colour and recognizable details consistent, as with the sweatshirt, shoes and headphones in episode 017.
+5. **Edit and approve.** Make the animatic and prepare the vertical 9:16 visual cut at 30 fps, with provisional one- or two-word caption blocks, without narration and with the short follow-button audiovisual effect where appropriate. Review it under section 5 and obtain explicit approval before generating narration.
+
+**Ready for final editing.** The coordinator confirms each shot has its characters, poses, environments and props. The reviewer checks movement and the joins that affect the story. Design and testing can take several rounds. Allow enough time for those rounds before integrating the video.
+
+## 3. Voice, pacing and effects
+
+- **Required narration.** Generate directly with ElevenLabs in one continuous take, prioritizing the project's API using the configured environment key or `.env` without exposing the key. If the direct API is unavailable, use the authorized ElevenLabs connector and record the limitation. Avoid Computer Use for generating or downloading audio. The original Spanish channel's approved reference uses Eric – Smooth, Trustworthy, model `eleven_v4`, with the direction `[strong Castilian Spanish accent from Spain, es-ES, with clear distinción]` and synthesizes “Yonatan” while displaying “Jonatan.” Keep the original [015](../../mi-canal/episodios/015-la-bofetada-de-jonatan/outputs/locucion-eric-es-ES.mp3) and [017](../../mi-canal/episodios/017-el-mes-de-las-cuotas/outputs/locucion-eric-es-ES.mp3) recordings as timing, delivery and character references. The English channel needs approval of the English voice ID or explicit approval to retain the original ID, the target accent and pronunciation guidance before synthesis. No redesign or automatic voice substitution is authorized. Use the approved direct voice, with the approved English language/accent direction, natural phrasing, pronunciation of “Johnny” and “Professor Eustace,” and the same continuous-take approach. Exclude intermediate base voices and Voice Changer. If the accent or delivery departs from the approved voice reference, repeat direct synthesis before editing. If the user supplies an approved recording, use it.
+- **Edit around the voice.** Start speaking in the first shot. Preserve natural speaking rate and pauses. Cut between phrases with enough room for breaths and syllables. Reserve an extra pause for an action that needs it. If the recording is shorter than anticipated, adjust the shots. If an explicit minimum duration applies, expand the script with useful content and obtain approval before rerecording.
+- **Synchronize.** Align cuts, gestures, mouth motion, graphics, captions and effects with word-level timing from the recording. Adapt shot duration to the phrase and action while preserving the approved visual cut. Use silences between phrases to give gags and essential actions breathing room, like the falling instalments in episode 017. Keep the voice's natural speed. In visible dialogue, animate the mouth of the speaking character only and preserve the pose's facial silhouette. Other characters can react with their gaze or posture. Give each gesture and figure sufficient time to read.
+- **Captions.** Show one or two words per block in bold white type against a dark background, with a cream highlight box around the active word. Place them near 70% of the frame height and move them to clear faces, hands or figures. Use the existing `mi-canal/herramientas/titulos-subtitulos.js` component when it fits, through the shared production pipeline. Match the English script and approved regional spelling.
+- **Gag and explanation.** Tie each sound effect to an action. In episode 015, the blow triggers a flash, the glasses spin, the fall has its own sound and the shockwave reaches the bell tower with an echo. In episode 017, each notification and confirmation has a short distinct sound, the impacts grow heavier with cracking and debris, and the page turns, moving tickets, footsteps and transfer have sound cues. During the explanation, add chalk, impact or confirmation accents where they clarify an action. Maintain a continuous ambient bed that leaves the voice intelligible. Retain the original narration recording, separate voice and effects stems and synchronization marks. Duck effects during dialogue and verify that the final mix does not clip. Take the integrated loudness of −16.1 LUFS and peak of −1.5 dBFS from episode 017 as references.
+
+## 4. Files and delivery
+
+- Create a numbered episode folder within the new channel's episode storage. Save the script, reusable resources, original voice take, timing marks and editing code. Use `work/` for tests and intermediate files and `outputs/` for deliverables. Preserve approved versions. Keep the original Spanish channel files and the established local asset archive intact.
+- Deliver a vertical MP4. The final version uses H.264, AAC and 30 fps. Prepare an HTML version when it helps review or the user requests it. Watch the entire MP4 at normal speed and check the voice, the final payoff transition, the ending and the last frame.
+- Use the existing PowerShell verification tool or its equivalent through the shared ContentFlow pipeline. The original invocation, from a workspace with the original archive, is `& ./mi-canal/herramientas/revisar_exportacion.ps1 -Video VIDEO_PATH.mp4 -Informe WORK_PATH/qa`. Use `-CorteMudo` for the visual approval cut and `-Planos SHOTS_PATH.json` when shot marks exist. Verify 9:16, 30 fps, codecs, complete decoding and an unclipped audio mix. Preserve the tool's technical checks and reports even when the implementation is shared across channels.
+
+## 5. One review sheet per version
+
+An independent reviewer uses the [candidate critical review sheet](../../contentflowx-agent-loop/plantillas/loop-produccion.md#ficha-cr%C3%ADtica-del-candidato) and gives each criterion a 0–10 score, a line, timestamp or frame and a proposed change. The producer corrects the candidate and the reviewer checks the affected segment and its joins. Every metric must score above 7. Review the complete cut when presenting it for approval or delivery and after structural changes. Still frames help locate issues. A pacing score requires playback at normal speed.
+
+| Stage | Review criteria |
+| --- | --- |
+| Script | Hook, objective, consequence, humour, natural phrasing, expected duration, facts, figures and payoff. |
+| Design and tests | Visual identity, poses and expressions, scale, perspective, support and contact, grips, depth, lighting and environment consistency across angles. Inspect props and interfaces in their close-ups and compare proposals before integration. Confirm the gestures that drive the story read clearly in tests. |
+| Visual cut | First watch the animatic without reading the script and describe the objective, decision, consequence and payoff. Then compare it with the script. Review pace, acting, continuity between blocks, trajectories and collisions, notification, text and graphic readability, and the ending. |
+| Voice and final edit | Listen for accent, timbre, cadence, pronunciation and edits. Compare against the transcript to verify the text. Review voice entrance, pauses, captions, effect synchronization, mobile readability and the complete ending. |
+
+Record version, evidence, changes and results in `work/loop-produccion.md`. For a localized defect, compare A/B alternatives with the same context on either side of the edit. Use `mi-canal/herramientas/comparar_calidad.py` with the timing marks from the base version and candidate when useful, or use its shared implementation. After publication, if retention data is available, record the timestamp, what appears on screen and a testable hypothesis for the next episode. Feed the verified result and subsequent user feedback into the next production cycle.
+
+### Editorial compliance and release review
+
+Before a release, review the actual cut and proposed title, description, captions, thumbnail and destination against that platform's current applicable guidelines. Record the platform and policy source/date alongside the review findings. Check:
+
+- **Copyright and provenance.** Keep an asset inventory with source, ownership or authorized licence, scope of permitted use and attribution when needed. Apply it to images, sprites, voices, animation, music, sound effects, footage, fonts and other third-party elements. Reuse original character artwork and approved assets within their authorized scope. Unresolved distribution rights prevent release.
+- **AI transparency.** Record which elements use generated or synthetic media, and prepare required disclosures or platform labels according to the actual content and destination. Avoid misleading attribution or impersonation. Obtain any consent required for voice use.
+- **Factual verification.** Link material claims to authoritative sources, record the relevant date and jurisdiction, recalculate numbers and check the final spoken words and on-screen labels against the verified facts. Mark fictional illustrations and differentiate examples from real events. Correct misleading or unsupported consequential claims before release.
+- **Originality.** Retain the channel's own designs, story, pacing, commentary, explanation and visual staging. Use competitor research for evidence and editorial inspiration while maintaining a distinct treatment. Check that the selected treatment is original and adds meaningful explanation rather than closely reproducing another creator's content.
+- **Platform compliance.** Inspect the applicable safety, integrity and creator policies, as well as disclosure, metadata and distribution requirements for the chosen platform. Escalate serious violations to the shared compliance evaluations and block publication when the result contains a severe violation or a decisive unresolved review. Correct the content, rerun evaluation and require explicit approval for the revised release.
+
+Keep editorial review evidence and release approvals alongside the common ContentFlow evaluation workflow. The guide defines editorial expectations; the shared pipeline owns the executable policy checks and publication gate. User approval remains necessary for all publishing actions.
+
+## Publishing Instagram Reels
+
+If an attempt fails, inspect the error and check the post status before retrying. While the Reel is processing, keep checking the same post. If you have confirmed it has not been published and the failure is recoverable, fix the cause or retry the same post with the approved version. Verify the link or schedule before marking the task complete. If the failure persists, state what you attempted and what blocks progress.
+
+1. Use the Instagram API through the authorized vidIQ OAuth connection. Verify that `vidiq_social_account_list` returns the specific approved Wait, Why? account with `canPublish: true`. The original channel's `@doneustaquioteloexplica` account remains a reference for its prior workflow. The account for the English channel requires explicit user selection and authorization. The transfer goes through vidIQ storage.
+2. Import the approved MP4 using `vidiq_video_upload`, `contentType: video/mp4` and its exact byte size. On Windows, pass a Git Bash path to `localFile.path`, such as `/c/Users/…`. If Bash fails, use `curl.exe` from PowerShell, the method verified in the original episode *Johnny's Credit Card* (`La tarjeta de crédito de Jonatan`). Take the signed URL from vidIQ and perform an empty POST with the headers `x-goog-resumable: start`, `x-upload-content-type: video/mp4`, `x-upload-content-length: <bytes>` and `Content-Length: 0`. Read the `Location` header without printing it, verify that it points to vidIQ's HTTPS storage, and send the file there using PUT, `-T`, `Content-Type: video/mp4` and `Content-Range: bytes 0-<bytes minus one>/<bytes>`. Keep both URLs out of files and logs. After an HTTP 200 or 201 response, check the `uploadId` until the status is `ready`.
+3. Create a draft using `vidiq_social_post_draft_create`, the video ID, approved English-channel account and Reel text. For scheduling use the target market's approved IANA time zone with the correct offset for the date. Choose the time based on account data. The original Spanish channel used Wednesday at 18:00 in `Europe/Madrid` as an initial experiment while comparable Reels were scarce. Establish the English-channel experiment after approval of its market, time zone and account, and use that account's data as it becomes available.
+4. Show the account, video, text, date, time and draft cost. Include any applicable compliance disclosures and obtain explicit approval of the exact destination and final values before release. Publish that revision with `vidiq_social_post_publish` only after approval and a successful release gate. Check `vidiq_social_post_status` until the Reel link appears or the schedule is confirmed. If the Reel has already been published, retain its link and apply any new scheduling choice to the next post.
+5. To replace a Reel still scheduled, upload and verify the replacement MP4 first. Check the existing post and confirm the file, account, text, schedule and cost with the user. Apply `vidiq_social_post_draft_update` with `replaceScheduled: true` to the same `postId`, passing the new `uploadId` as media for the appropriate account. This cancels the previous schedule and leaves a draft. Verify that the draft matches the approved version, submit its revision with `vidiq_social_post_publish` after approval and a successful release gate, and confirm vidIQ returns `scheduled` for the chosen account and time.
+
+For other platforms, use the existing shared ContentFlow workflow with the corresponding platform guidelines, approved account, language, metadata and publication settings. Require the same explicit authorization and compliance release gate before publishing.
+
+## Decisions pending user approval
+
+- English audience market, regional vocabulary, accent, currency examples and scheduling time zone.
+- English voice ID (or explicit retention of Eric's original ID), voice direction and audition/reference recording.
+- Final English proper names and any additional name for an unnamed recurring supporting character.
+- Destination platforms, authorized English-channel accounts and first release date. No existing Spanish-channel destination should receive English-channel publications without explicit authorization.
+- Distribution or repository inclusion of any media asset whose rights, provenance or necessity remain unclear.

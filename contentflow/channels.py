@@ -29,6 +29,7 @@ class ChannelProfile(Contract):
     tone: NonEmpty
     target_duration_seconds: float = Field(ge=5, le=180)
     elevenlabs_voice_id_env: VoiceEnv
+    elevenlabs_model_id: NonEmpty | None = None
 
 
 class ChannelBrief(Contract):

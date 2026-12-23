@@ -1,5 +1,57 @@
 {
   "$defs": {
+    "FollowCta": {
+      "additionalProperties": false,
+      "description": "Optional final shot button. Audio plays from its entrance, including any pre-roll.",
+      "properties": {
+        "label": {
+          "default": "Follow",
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "confirmedLabel": {
+          "default": "Following",
+          "minLength": 1,
+          "title": "Confirmedlabel",
+          "type": "string"
+        },
+        "durationSeconds": {
+          "default": 1.5,
+          "maximum": 3,
+          "minimum": 0.5,
+          "title": "Durationseconds",
+          "type": "number"
+        },
+        "confirmAfterSeconds": {
+          "default": 0.67,
+          "exclusiveMinimum": 0,
+          "title": "Confirmafterseconds",
+          "type": "number"
+        },
+        "audio": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Audio"
+        },
+        "audioVolume": {
+          "default": 0.2,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Audiovolume",
+          "type": "number"
+        }
+      },
+      "title": "FollowCta",
+      "type": "object"
+    },
     "Scene": {
       "additionalProperties": false,
       "properties": {
@@ -49,6 +101,80 @@
           ],
           "default": null,
           "title": "Caption"
+        },
+        "layout": {
+          "anyOf": [
+            {
+              "const": "story",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Layout"
+        },
+        "layers": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/StoryLayer"
+              },
+              "maxItems": 32,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Layers"
+        },
+        "captionWords": {
+          "anyOf": [
+            {
+              "enum": [
+                1,
+                2
+              ],
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Captionwords"
+        },
+        "captionY": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Captiony"
+        },
+        "wordTimings": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/WordTiming"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wordtimings"
         }
       },
       "required": [
@@ -57,6 +183,105 @@
         "durationSeconds"
       ],
       "title": "Scene",
+      "type": "object"
+    },
+    "StoryLayer": {
+      "additionalProperties": false,
+      "description": "An independently composited image, positioned in normalized frame coordinates.",
+      "properties": {
+        "image": {
+          "minLength": 1,
+          "title": "Image",
+          "type": "string"
+        },
+        "x": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Y",
+          "type": "number"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Width",
+          "type": "number"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Height",
+          "type": "number"
+        },
+        "endX": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Endx"
+        },
+        "endY": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Endy"
+        }
+      },
+      "required": [
+        "image",
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "title": "StoryLayer",
+      "type": "object"
+    },
+    "WordTiming": {
+      "additionalProperties": false,
+      "properties": {
+        "word": {
+          "minLength": 1,
+          "title": "Word",
+          "type": "string"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "number"
+        }
+      },
+      "required": [
+        "word",
+        "start",
+        "end"
+      ],
+      "title": "WordTiming",
       "type": "object"
     }
   },
@@ -132,7 +357,7 @@
       "type": "string"
     },
     "callToAction": {
-      "default": "S\u00edgueme para m\u00e1s",
+      "default": "Sígueme para más",
       "minLength": 1,
       "title": "Calltoaction",
       "type": "string"
@@ -144,9 +369,20 @@
       "type": "string"
     },
     "brandTagline": {
-      "default": "IA PR\u00c1CTICA",
+      "default": "IA PRÁCTICA",
       "title": "Brandtagline",
       "type": "string"
+    },
+    "followCta": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FollowCta"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [

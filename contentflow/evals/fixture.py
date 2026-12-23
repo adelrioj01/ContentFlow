@@ -9,7 +9,9 @@ from ..agentic.providers import Reply
 class FixtureProvider:
     def complete(self, role, prompt, payload, schema):
         brief = payload["brief"]
-        narration = f"Ejemplo sintético sobre {brief['topic']}. Esta salida comprueba únicamente el funcionamiento del sistema."
+        english = brief.get("language", "").lower().split("-")[0] == "en"
+        narration = (f"Synthetic example about {brief['topic']}. This output only checks the wiring of the system." if english else
+                     f"Ejemplo sintético sobre {brief['topic']}. Esta salida comprueba únicamente el funcionamiento del sistema.")
         headline = "Fixture: " + brief["topic"]
         if role in {"baseline", "visual"}:
             if role == "visual":
@@ -17,7 +19,7 @@ class FixtureProvider:
                 narration = payload["approved_script"]["narration"]
             result = {"headline": headline, "narration": narration,
                       "brandName": brief["brand_name"], "brandTagline": brief["brand_tagline"], "handle": brief["handle"],
-                      "scenes": [{"title": "Ejemplo sintético", "body": "Prueba de integración",
+                      "scenes": [{"title": "Synthetic example" if english else "Ejemplo sintético", "body": "Integration test" if english else "Prueba de integración",
                                   "durationSeconds": brief["target_duration_seconds"], "caption": narration}]}
         elif role == "ideas":
             result = {"candidates": [{"id": f"fixture-{i}", "angle": f"Fixture {i}", "hook": "Fixture hook",
@@ -28,7 +30,7 @@ class FixtureProvider:
                                     "payoff": 80, "feasibility": 80, "rationale": "Fixed synthetic ranking"}
                                    for idea in payload["ideas"]]}
         elif role == "script":
-            result = {"headline": headline, "narration": narration, "call_to_action": "Sígueme para más", "claims": []}
+            result = {"headline": headline, "narration": narration, "call_to_action": "Follow" if english else "Sígueme para más", "claims": []}
         elif role in {"script_review", "visual_review"}:
             result = {"score": 100, "blocking_issues": [], "improvements": [], "rationale": "Routing fixture, not a quality score"}
         else:

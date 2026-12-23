@@ -141,9 +141,69 @@ const SceneCard = ({scene, index, total, sceneDuration, brandName, brandTagline}
   );
 };
 
+const StoryCaption = ({scene, sceneDuration}: {scene: Scene; sceneDuration: number}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  if (!scene.caption) return null;
+
+  const words = scene.caption.trim().split(/\s+/);
+  const index = scene.wordTimings
+    ? scene.wordTimings.findIndex((mark) => frame / fps >= mark.start && frame / fps < mark.end)
+    : Math.min(words.length - 1, Math.floor(frame / Math.max(1, sceneDuration) * words.length));
+  if (index < 0) return null;
+  const groupSize = scene.captionWords ?? 2;
+  const start = Math.floor(index / groupSize) * groupSize;
+  const group = words.slice(start, start + groupSize);
+
+  return (
+    <div style={{position: 'absolute', top: `${(scene.captionY ?? 0.72) * 100}%`, transform: 'translateY(-50%)', left: 64, right: 64, display: 'flex', justifyContent: 'center', fontFamily: FONT, fontSize: fitSize(group.join(' '), 72), lineHeight: 1.15, fontWeight: 800, textAlign: 'center'}}>
+      <div style={{display: 'inline-flex', gap: 8, maxWidth: '100%', background: '#171729', padding: '7px 18px', borderRadius: 16}}>
+        {group.map((word, i) => <span key={start + i} style={{background: start + i === index ? '#ffe6a6' : 'transparent', color: start + i === index ? '#171729' : '#fff', borderRadius: 10, padding: '2px 6px', overflowWrap: 'anywhere'}}>{word}</span>)}
+      </div>
+    </div>
+  );
+};
+
+const StoryScene = ({scene, sceneDuration}: {scene: Scene; sceneDuration: number}) => {
+  const frame = useCurrentFrame();
+  const progress = Math.min(1, Math.max(0, frame / Math.max(1, sceneDuration - 1)));
+  return (
+    <AbsoluteFill style={{overflow: 'hidden', background: '#161820'}}>
+      {scene.image ? <Img src={staticFile(scene.image)} style={{width: '100%', height: '100%', objectFit: 'cover', imageRendering: 'pixelated'}} /> : null}
+      {scene.layers?.map((layer, index) => {
+        const x = layer.x + ((layer.endX ?? layer.x) - layer.x) * progress;
+        const y = layer.y + ((layer.endY ?? layer.y) - layer.y) * progress;
+        return <Img key={`${index}-${layer.image}`} src={staticFile(layer.image)} style={{position: 'absolute', left: `${x * 100}%`, top: `${y * 100}%`, width: `${layer.width * 100}%`, height: `${layer.height * 100}%`, objectFit: 'contain', imageRendering: 'pixelated'}} />;
+      })}
+      <StoryCaption scene={scene} sceneDuration={sceneDuration} />
+    </AbsoluteFill>
+  );
+};
+
+const FollowButton = ({cta}: {cta: NonNullable<VideoProps['followCta']>}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const time = frame / fps;
+  const entrance = Math.min(1, time / 0.26);
+  const pulse = Math.max(0, 1 - Math.abs(time - cta.confirmAfterSeconds) / 0.12);
+  const scale = 0.86 + 0.14 * (1 - (1 - entrance) ** 3) - 0.045 * pulse;
+  const confirmed = time >= cta.confirmAfterSeconds;
+  return (
+    <AbsoluteFill>
+      {cta.audio ? <Audio src={staticFile(cta.audio)} volume={cta.audioVolume} /> : null}
+      <div style={{position: 'absolute', left: '50%', bottom: 146, transform: `translateX(-50%) scale(${scale})`, opacity: Math.min(1, time / 0.13), minWidth: 430, minHeight: 98, maxWidth: 880, background: confirmed ? '#2b5249' : '#fbe6b7', color: confirmed ? '#effff3' : '#1a2b34', border: `3px solid ${confirmed ? '#a0dfbe' : '#fff7d7'}`, borderRadius: 64, padding: '12px 34px', boxShadow: '0 10px 24px #10192388', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 24, fontFamily: FONT, fontSize: 53, fontWeight: 800}}>
+        <span aria-hidden style={{fontWeight: 900, fontSize: 57, lineHeight: 1}}>{confirmed ? '✓' : '+'}</span>
+        <span>{confirmed ? cta.confirmedLabel : cta.label}</span>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
 export const SocialVideo = (props: VideoProps) => {
   const {fps} = useVideoConfig();
   let cursor = 0;
+  const ctaFrames = props.followCta ? Math.max(1, Math.round(props.followCta.durationSeconds * fps)) : 0;
+  const totalFrames = props.scenes.reduce((total, scene) => total + Math.round(scene.durationSeconds * fps), 0);
 
   return (
     <AbsoluteFill style={{background: '#090B10'}}>
@@ -153,7 +213,7 @@ export const SocialVideo = (props: VideoProps) => {
         cursor += duration;
         return (
           <Sequence key={`${index}-${scene.title}`} from={start} durationInFrames={duration} premountFor={fps}>
-            <SceneCard scene={scene} index={index} total={props.scenes.length} sceneDuration={duration} brandName={props.brandName} brandTagline={props.brandTagline} />
+            {scene.layout === 'story' ? <StoryScene scene={scene} sceneDuration={duration} /> : <SceneCard scene={scene} index={index} total={props.scenes.length} sceneDuration={duration} brandName={props.brandName} brandTagline={props.brandTagline} />}
           </Sequence>
         );
       })}
@@ -163,10 +223,16 @@ export const SocialVideo = (props: VideoProps) => {
       {props.music ? (
         <Audio src={staticFile(props.music)} loop volume={props.musicVolume} />
       ) : null}
-      <div style={{position: 'absolute', left: 76, right: 76, bottom: 94, display: 'flex', justifyContent: 'space-between', fontFamily: FONT, fontSize: 28, fontWeight: 800, color: '#fff'}}>
-        <span>{props.handle}</span>
-        <span>{props.callToAction}</span>
-      </div>
+      {props.followCta ? (
+        <Sequence from={totalFrames - ctaFrames} durationInFrames={ctaFrames}>
+          <FollowButton cta={props.followCta} />
+        </Sequence>
+      ) : (
+        <div style={{position: 'absolute', left: 76, right: 76, bottom: 94, display: 'flex', justifyContent: 'space-between', fontFamily: FONT, fontSize: 28, fontWeight: 800, color: '#fff'}}>
+          <span>{props.handle}</span>
+          <span>{props.callToAction}</span>
+        </div>
+      )}
     </AbsoluteFill>
   );
 };

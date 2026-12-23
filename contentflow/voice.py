@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 
-def synthesize(text: str, output: Path, provider: str, voice_id: str | None = None) -> None:
+def synthesize(text: str, output: Path, provider: str, voice_id: str | None = None, *, model_id: str | None = None) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     temporary = output.with_suffix(".partial.mp3")
     try:
@@ -21,7 +21,7 @@ def synthesize(text: str, output: Path, provider: str, voice_id: str | None = No
             audio = client.text_to_speech.convert(
                 text=text,
                 voice_id=selected,
-                model_id=os.getenv("ELEVENLABS_MODEL_ID", "eleven_multilingual_v2"),
+                model_id=model_id or os.getenv("ELEVENLABS_MODEL_ID", "eleven_multilingual_v2"),
                 output_format="mp3_44100_128",
             )
             with temporary.open("wb") as file:

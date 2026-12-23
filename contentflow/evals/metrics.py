@@ -15,9 +15,10 @@ def plan_metrics(plan: VideoPlan, brief: Brief, rubric: dict) -> dict:
     captions = [scene.caption for scene in plan.scenes]
     caption_match = all(captions) and " ".join(" ".join(captions).split()) == " ".join(plan.narration.split())
     branding = (plan.brandName, plan.brandTagline, plan.handle) == (brief.brand_name, brief.brand_tagline, brief.handle)
-    asset_refs = bool(plan.voiceover or plan.music or any(s.image for s in plan.scenes))
+    asset_refs = bool(plan.asset_references())
     blockers = [name for name, failed in [("caption_contract", not caption_match), ("brand_mismatch", not branding),
-                                           ("unverified_asset_path", asset_refs)] if failed]
+                                           ("unverified_asset_path", asset_refs),
+                                           ("unmeasured_word_timings", any(s.wordTimings is not None for s in plan.scenes))] if failed]
     warnings = []
     error = abs(duration - brief.target_duration_seconds)
     if error > max(rubric["minimum_duration_tolerance_seconds"], brief.target_duration_seconds * rubric["duration_relative_tolerance"]):
@@ -28,7 +29,7 @@ def plan_metrics(plan: VideoPlan, brief: Brief, rubric: dict) -> dict:
     rates = [len(s.caption or "") / s.durationSeconds for s in plan.scenes]
     if rates and max(rates) > rubric["caption_chars_per_second_warning"]:
         warnings.append("estimated_caption_density")
-    return {"contract_pass": not blockers, "blockers": blockers, "warnings": warnings,
+    return {"contract_pass": not blockers, "blockers": blockers, "warnings": warnings, "publication_ready": False,
             "planned_seconds": round(duration, 3), "target_seconds": brief.target_duration_seconds,
             "absolute_duration_error_seconds": round(error, 3), "estimated_words_per_minute": round(wpm, 1),
             "scene_count": len(plan.scenes), "maximum_estimated_caption_chars_per_second": round(max(rates), 1),

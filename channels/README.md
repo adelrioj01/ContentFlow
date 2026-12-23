@@ -25,3 +25,11 @@ match. A selected channel requires its own ElevenLabs voice ID or an explicit
 Every selected-channel job saves the exact profile and guide for reproducibility.
 This is configuration-based multi-channel support, not tenant authentication,
 database security or a publicly deployed multi-tenant platform.
+
+## Wait, Why?
+
+The English channel has a separate voice environment variable and optional channel-specific `elevenlabs_model_id`. The existing global setting remains the fallback for profiles without a model override. A provisional preview handle is branding only; no destination is configured.
+
+`wait-why.assets.json` catalogs original legacy assets. Run the shared `python -m contentflow.assets` command with the manifest and explicit source root to verify or stage local copies. See [migration and preview commands](../docs/wait-why-migration.md). The preview directory is gitignored; publication requires separate rights evidence and release review.
+
+For new story drafts, run the agentic workflow with `--plan-only` first, then attach real backgrounds, persona poses and measured timing to the saved render plan. Preparation stops before voice generation when a story scene still lacks verified visual references.

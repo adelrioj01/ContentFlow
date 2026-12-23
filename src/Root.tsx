@@ -22,7 +22,7 @@ export const RemotionRoot = () => (
     width={1080}
     height={1920}
     durationInFrames={30 * FPS}
-    defaultProps={videoSchema.parse(example)}
+    defaultProps={videoSchema.parse({...example, voiceover: undefined, music: undefined})}
     calculateMetadata={calculateMetadata}
   />
 );

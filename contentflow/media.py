@@ -33,12 +33,28 @@ def fit_to_audio(plan: VideoPlan, seconds: float) -> VideoPlan:
     # Allocate integer frames, with at least 15 frames per scene.
     target = math.ceil(seconds * 30)
     minimum = 15
-    if target < len(plan.scenes) * minimum or not 150 <= target <= 5400:
+    minimums = [minimum] * len(plan.scenes)
+    if plan.followCta:
+        minimums[-1] = max(minimum, math.ceil(plan.followCta.durationSeconds * 30))
+    if target < sum(minimums) or not 150 <= target <= 5400:
         raise ValueError("Narration must be 5–180 seconds and fit all scenes.")
+    if any(scene.wordTimings is not None for scene in plan.scenes):
+        # Explicit timestamps refer to the audio itself. Never stretch them by
+        # redistributing scenes; allow the deliberate tail of a final CTA.
+        planned = sum(round(scene.durationSeconds * 30) for scene in plan.scenes)
+        cursor = 0
+        for scene in plan.scenes:
+            if scene.wordTimings and cursor / 30 + scene.wordTimings[-1].end > seconds + 1 / 30:
+                raise ValueError("Word timings exceed the narration; align again before rendering.")
+            cursor += round(scene.durationSeconds * 30)
+        allowance = math.ceil(plan.followCta.durationSeconds * 30) if plan.followCta else 1
+        if target > planned or planned - target > allowance:
+            raise ValueError("Explicit word timings need a matching audio duration; align again before rendering.")
+        return plan
     weights = [len(s.caption.split()) if s.caption else s.durationSeconds for s in plan.scenes]
-    remaining = target - len(weights) * minimum
+    remaining = target - sum(minimums)
     allocations = [remaining * w / sum(weights) for w in weights]
-    frames = [minimum + math.floor(x) for x in allocations]
+    frames = [minimums[i] + math.floor(x) for i, x in enumerate(allocations)]
     for i in sorted(range(len(frames)), key=lambda i: allocations[i] % 1, reverse=True)[:target - sum(frames)]:
         frames[i] += 1
     data = plan.model_dump()
@@ -48,17 +64,20 @@ def fit_to_audio(plan: VideoPlan, seconds: float) -> VideoPlan:
 
 
 def check_assets(plan: VideoPlan, public: Path, include_voice: bool) -> None:
-    paths = [plan.music, *(scene.image for scene in plan.scenes)]
-    if include_voice:
-        paths.append(plan.voiceover)
-    for value in filter(None, paths):
+    for value in plan.asset_references(include_voice):
         path = (public / value).resolve()
         if not path.is_relative_to(public.resolve()) or not path.is_file():
             raise ValueError(f"Missing or invalid asset: {value}")
 
 
+def remotion_executable(root: Path) -> Path:
+    directory = root / "node_modules" / ".bin"
+    names = ("remotion.cmd", "remotion.exe") if os.name == "nt" else ("remotion",)
+    return next((directory / name for name in names if (directory / name).is_file()), directory / names[0])
+
+
 def render(root: Path, props: Path, destination: Path) -> None:
-    executable = root / "node_modules" / ".bin" / ("remotion.cmd" if os.name == "nt" else "remotion")
+    executable = remotion_executable(root)
     if not executable.is_file():
         raise RuntimeError("Remotion is not installed. Run bun install (or npm install).")
     command = [str(executable), "render", "src/index.ts", "SocialVideo", str(destination), "--props", str(props)]

@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+from contextlib import closing
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -103,14 +104,14 @@ class Ledger:
 
     def __init__(self, path: Path, limit: int):
         self.path, self.limit = path, limit
-        with sqlite3.connect(path) as db:
+        with closing(sqlite3.connect(path)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS calls (
                 id INTEGER PRIMARY KEY, role TEXT NOT NULL, status TEXT NOT NULL,
                 input_tokens INTEGER, output_tokens INTEGER, tool_calls INTEGER,
                 elapsed_ms INTEGER, error_type TEXT)""")
 
     def reserve(self, role: str) -> int:
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             count = db.execute("SELECT COUNT(*) FROM calls").fetchone()[0]
             if count >= self.limit:
@@ -118,7 +119,7 @@ class Ledger:
             return db.execute("INSERT INTO calls(role,status) VALUES (?,?)", (role, "started")).lastrowid
 
     def finish(self, call_id: int, elapsed: int, reply: Reply | None = None, error: Exception | None = None):
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("""UPDATE calls SET status=?, input_tokens=?, output_tokens=?, tool_calls=?,
                           elapsed_ms=?, error_type=? WHERE id=?""",
                        ("success" if error is None else "failed",
@@ -126,7 +127,7 @@ class Ledger:
                         reply.tool_calls if reply else None, elapsed, type(error).__name__ if error else None, call_id))
 
     def rows(self) -> list[dict]:
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             db.row_factory = sqlite3.Row
             return [dict(row) for row in db.execute("SELECT * FROM calls ORDER BY id")]
 

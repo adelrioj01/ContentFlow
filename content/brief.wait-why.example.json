@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "channel_id": "wait-why",
+  "topic": "Why small installment payments can add up",
+  "objective": "Use an original fictional, culturally neutral story about Johnny and Professor Eustace to explain adding monthly obligations before buying.",
+  "source_notes": [
+    "Fictional illustration: three purchases of 60 currency units, each paid in three installments of 20, with no interest or fees. Each month is 60; all purchases total 180. Do not imply this is a real financing offer."
+  ],
+  "constraints": [
+    "Draft only; no claims about local law or consumer products without independently verified jurisdiction-specific evidence.",
+    "Retain the original character designs; use broadly intelligible English until the audience market and accent are approved.",
+    "Use the approved English channel editorial guide; do not generate or publish media."
+  ]
+}

@@ -39,6 +39,11 @@ def main():
     media.add_argument("--output", type=Path)
     media.add_argument("--vision-model", help="Explicitly opt in to paid sampled-frame evaluation")
     media.add_argument("--frame-count", type=int, default=5)
+    release = sub.add_parser("review-release", help="Review exact rendered job and declared platform compliance evidence; never publishes")
+    release.add_argument("--job", type=Path, required=True)
+    release.add_argument("--evidence", type=Path, required=True)
+    release.add_argument("--destinations", type=Path, required=True, help="Exact approved destination settings as a JSON list")
+    release.add_argument("--no-audio-expected", action="store_true")
     human = sub.add_parser("human-summary", help="Aggregate completed blind human ratings")
     human.add_argument("--ratings", type=Path, required=True)
     human.add_argument("--mapping", type=Path, required=True)
@@ -86,6 +91,15 @@ def main():
                 args.output.write_text(result + "\n", encoding="utf-8")
             print(result)
             return 1 if report["status"] in {"technical_rejection", "diagnostics_failed"} else 0
+        elif args.command == "review-release":
+            from .release import review_release
+            evidence = json.loads(args.evidence.read_text(encoding="utf-8"))
+            destinations = json.loads(args.destinations.read_text(encoding="utf-8"))
+            if not isinstance(evidence, dict) or not isinstance(destinations, list):
+                raise ValueError("Evidence must be an object and destinations must be a list")
+            result = review_release(args.job, evidence, destinations, expect_audio=not args.no_audio_expected)
+            print(json.dumps(result, indent=2))
+            return 0 if result["publication_ready"] else 1
         elif args.command == "human-summary":
             from .human import summarize_human
             print(json.dumps(summarize_human(args.ratings, args.mapping, json.loads(args.rubric.read_text())), indent=2))

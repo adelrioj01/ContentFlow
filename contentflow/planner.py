@@ -54,6 +54,6 @@ def create_plan(brief: Brief, prompt_path: Path, model: str | None = None, *,
     plan.handle = brief.handle
     if not all(scene.caption for scene in plan.scenes):
         raise ValueError("Planner must supply narration captions for every scene.")
-    if plan.voiceover or plan.music or any(scene.image for scene in plan.scenes):
-        raise ValueError("Planner cannot invent asset paths; attach real assets in a saved plan.")
+    if plan.asset_references() or any(scene.wordTimings is not None for scene in plan.scenes):
+        raise ValueError("Planner cannot invent asset paths or measured word timings; attach real evidence in a saved plan.")
     return plan

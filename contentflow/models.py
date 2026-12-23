@@ -8,6 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 
 NonEmpty = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 Color = Annotated[str, StringConstraints(pattern=r"^#[0-9A-Fa-f]{6}$")]
+Unit = Annotated[float, Field(ge=0, le=1)]
+Size = Annotated[float, Field(gt=0, le=1)]
 
 
 class Contract(BaseModel):
@@ -38,6 +40,39 @@ class Brief(Contract):
     constraints: list[str] = Field(default_factory=list)
 
 
+class StoryLayer(Contract):
+    """An independently composited image, positioned in normalized frame coordinates."""
+
+    image: NonEmpty
+    x: Unit
+    y: Unit
+    width: Size
+    height: Size
+    endX: Unit | None = None
+    endY: Unit | None = None
+
+    _validate_image = field_validator("image")(asset_path)
+
+    @model_validator(mode="after")
+    def check_bounds(self):
+        if (max(self.x, self.endX if self.endX is not None else self.x) + self.width > 1 + 1e-9
+                or max(self.y, self.endY if self.endY is not None else self.y) + self.height > 1 + 1e-9):
+            raise ValueError("story layers must fit inside the frame at both ends of a move")
+        return self
+
+
+class WordTiming(Contract):
+    word: NonEmpty
+    start: float = Field(ge=0)
+    end: float = Field(gt=0)
+
+    @model_validator(mode="after")
+    def check_interval(self):
+        if self.end <= self.start or len(self.word.split()) != 1:
+            raise ValueError("word timing must have one word and a positive interval")
+        return self
+
+
 class Scene(Contract):
     title: NonEmpty
     body: NonEmpty
@@ -45,8 +80,46 @@ class Scene(Contract):
     accent: Color = "#B7FF3C"
     image: str | None = None
     caption: NonEmpty | None = None
+    layout: Literal["story"] | None = None
+    layers: list[StoryLayer] | None = Field(default=None, max_length=32)
+    captionWords: Literal[1, 2] | None = None
+    captionY: Unit | None = None
+    wordTimings: list[WordTiming] | None = None
 
     _validate_image = field_validator("image")(asset_path)
+
+    @model_validator(mode="after")
+    def check_story(self):
+        if any(value is not None for value in (self.layers, self.captionWords, self.captionY, self.wordTimings)) and self.layout != "story":
+            raise ValueError("story layout is required for story layers and caption options")
+        if self.wordTimings is not None:
+            if not self.caption or [item.word for item in self.wordTimings] != self.caption.split():
+                raise ValueError("word timings must match the scene caption in order")
+            previous_end = 0.0
+            for item in self.wordTimings:
+                if item.start < previous_end or item.end > self.durationSeconds + 1e-9:
+                    raise ValueError("word timings must be ordered, non-overlapping and inside the scene")
+                previous_end = item.end
+        return self
+
+
+class FollowCta(Contract):
+    """Optional final shot button. Audio plays from its entrance, including any pre-roll."""
+
+    label: NonEmpty = "Follow"
+    confirmedLabel: NonEmpty = "Following"
+    durationSeconds: float = Field(default=1.5, ge=0.5, le=3)
+    confirmAfterSeconds: float = Field(default=0.67, gt=0)
+    audio: str | None = None
+    audioVolume: Unit = 0.2
+
+    _validate_audio = field_validator("audio")(asset_path)
+
+    @model_validator(mode="after")
+    def check_confirmation(self):
+        if self.confirmAfterSeconds >= self.durationSeconds:
+            raise ValueError("follow confirmation must occur before the button ends")
+        return self
 
 
 class VideoPlan(Contract):
@@ -62,6 +135,7 @@ class VideoPlan(Contract):
     callToAction: NonEmpty = "Sígueme para más"
     brandName: NonEmpty = "AINSIDER"
     brandTagline: str = "IA PRÁCTICA"
+    followCta: FollowCta | None = None
 
     _validate_assets = field_validator("voiceover", "music")(asset_path)
 
@@ -69,6 +143,8 @@ class VideoPlan(Contract):
     def check_duration(self):
         if not 5 <= sum(scene.durationSeconds for scene in self.scenes) <= 180:
             raise ValueError("video duration must be between 5 and 180 seconds")
+        if self.followCta and self.followCta.durationSeconds > self.scenes[-1].durationSeconds:
+            raise ValueError("follow CTA must fit within the last scene")
         captions = [scene.caption for scene in self.scenes]
         if any(captions):
             if not all(captions):
@@ -79,3 +155,12 @@ class VideoPlan(Contract):
 
     def render_props(self) -> dict:
         return self.model_dump(exclude_none=True, exclude={"schema_version"})
+
+    def asset_references(self, include_voice: bool = True) -> list[str]:
+        paths = [self.music, *(scene.image for scene in self.scenes)]
+        paths.extend(layer.image for scene in self.scenes for layer in scene.layers or ())
+        if self.followCta:
+            paths.append(self.followCta.audio)
+        if include_voice:
+            paths.append(self.voiceover)
+        return list(dict.fromkeys(value for value in paths if value))

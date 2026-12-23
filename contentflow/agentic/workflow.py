@@ -153,8 +153,8 @@ def make_graph(bundle: dict, provider, ledger: Ledger, checkpointer):
                             "previous_plan": state.get("visual"), "previous_review": feedback[-1] if feedback else None})
             if " ".join(plan.narration.split()) != " ".join(approved.narration.split()) or plan.headline != approved.headline:
                 raise ValueError("Visual planner changed the approved script.")
-            if not all(scene.caption for scene in plan.scenes) or plan.voiceover or plan.music or any(s.image for s in plan.scenes):
-                raise ValueError("Missing captions or unverified asset paths.")
+            if not all(scene.caption for scene in plan.scenes) or plan.asset_references() or any(s.wordTimings is not None for s in plan.scenes):
+                raise ValueError("Missing captions, unverified asset paths or unmeasured word timings.")
             plan.brandName, plan.brandTagline, plan.handle = brief.brand_name, brief.brand_tagline, brief.handle
             plan.callToAction = approved.call_to_action
         except (ValidationError, ValueError):

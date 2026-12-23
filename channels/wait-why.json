@@ -1,13 +1,14 @@
 {
   "schema_version": "1.0",
   "channel_id": "wait-why",
-  "profile_version": "0.1.0",
+  "profile_version": "1.0.0",
   "brand_name": "Wait, Why?",
   "brand_tagline": "The hidden logic behind everyday life.",
   "handle": "@waitwhy-preview",
   "audience": "English-speaking curious viewers interested in everyday economics, technology, human behavior and surprising explanations",
   "language": "en",
   "tone": "Curious, witty, concise, conversational and evidence-led; humorous without targeting real people",
-  "target_duration_seconds": 45,
-  "elevenlabs_voice_id_env": "ELEVENLABS_WAIT_WHY_VOICE_ID"
+  "target_duration_seconds": 65,
+  "elevenlabs_voice_id_env": "ELEVENLABS_WAIT_WHY_VOICE_ID",
+  "elevenlabs_model_id": "eleven_v4"
 }

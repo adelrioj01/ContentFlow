@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .channels import load_channel, resolve_brief, resolve_voice_id, verify_plan_channel
-from .media import check_assets, fit_to_audio, media_duration, render
+from .media import check_assets, fit_to_audio, media_duration, remotion_executable, render
 from .models import VideoPlan
 from .planner import create_plan
 from .voice import synthesize
@@ -146,7 +146,7 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
     if not args.plan_only and args.voice_provider != "none" and not shutil.which("ffprobe"):
         raise SetupError("Install ffprobe before generating narration.")
     if not args.plan_only and not args.prepare_only:
-        executable = root / "node_modules" / ".bin" / ("remotion.cmd" if os.name == "nt" else "remotion")
+        executable = remotion_executable(root)
         if technical_review and not shutil.which("ffmpeg"):
             raise SetupError("Install ffmpeg for the agentic technical video quality gate.")
         if not executable.is_file() or not shutil.which("ffprobe"):
@@ -157,6 +157,7 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
     job.mkdir(parents=True)
     trace = TraceRecorder(job / "trace.jsonl")
     manifest = {"job_id": job_id, "status": "running", "stage": "planning", "provider": args.voice_provider,
+                "publication_ready": False, "publication_authorized": False,
                 "prompt_version": "v2" if workflow_config else "v1", "schema_version": "1.0",
                 "workflow": args.workflow, "source": source.name}
     if channel:
@@ -184,12 +185,17 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
             write_json(job / "manifest.json", manifest)
             print(f"Creative plan ready: {job / 'plan.json'}")
             return job
+        if any(scene.layout == "story" and not (scene.image or scene.layers) for scene in plan.scenes):
+            raise SetupError("Story scenes require verified local visuals before preparing or rendering. Use --plan-only, stage assets, then attach them to a saved render plan.")
         manifest["stage"] = "voice"
         write_json(job / "manifest.json", manifest)
         if args.voice_provider in {"elevenlabs", "edge"}:
             relative = f"jobs/{job_id}/voice.mp3"
             with trace.span("voice"):
-                synthesize(plan.narration, public / relative, args.voice_provider, voice_id)
+                if channel and args.voice_provider == "elevenlabs" and channel.profile.elevenlabs_model_id:
+                    synthesize(plan.narration, public / relative, args.voice_provider, voice_id, model_id=channel.profile.elevenlabs_model_id)
+                else:
+                    synthesize(plan.narration, public / relative, args.voice_provider, voice_id)
                 plan.voiceover = relative
                 plan = fit_to_audio(plan, media_duration(public / relative, "audio"))
         elif args.voice_provider == "existing":
@@ -215,7 +221,7 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
                 manifest["stage"] = "technical_review"
                 write_json(job / "manifest.json", manifest)
                 with trace.span("technical_review"):
-                    review = review_artifact(video, plan, args.voice_provider != "none" or bool(plan.music))
+                    review = review_artifact(video, plan, args.voice_provider != "none" or bool(plan.music or (plan.followCta and plan.followCta.audio)))
                 write_json(job / "artifact-review.json", review)
                 if review["decision"] != "pass":
                     raise PlanningRejected("Rendered artifact failed its technical gate; see artifact-review.json.")
