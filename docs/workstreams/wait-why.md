@@ -15,10 +15,11 @@ de guion y corte visual antes de generar la locución mediante la API autorizada
 usar la voz configurada, no sustituirla ni publicarla automáticamente.
 
 ## Prioridad actual
-El candidato experimental de las cuotas está en revisión humana tras el
-piloto 003, no es un vídeo aprobado. Para producción, utilizar el flujo vigente
-y recursos de referencia; distinguir resultados asistidos y autónomos.
-Los problemas generales de pipeline se trasladan a AI Engineering.
+El guion revisado de las cuotas se aprobó y el corte visual 004 asistido
+está renderizado. Pendiente de aprobación visual antes de generar la voz.
+Ver [informe](../phase4-visual-pilot-004.md). Para producción, utilizar el flujo
+vigente y distinguir resultados asistidos y autónomos. Los problemas
+generales de pipeline se trasladan a AI Engineering.
 
 ## Prompt para un chat nuevo
 Continuamos ContentFlow — Wait Why. Lee docs/workstreams/README.md,

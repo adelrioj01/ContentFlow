@@ -26,21 +26,24 @@
   Tercer piloto: baseline válido estructuralmente pero guion de 47 palabras
   para 65 s; guion multiagente 88/100, visual rechazado.
   Recuperación visual: ambas estructuras válidas, 78/100 en ambas críticas.
-  No hay una comparación ciega completada ni un vídeo nuevo de este piloto.
+  No hay una comparación ciega completada; el montaje asistido posterior se documenta abajo.
 - Resultado de recuperación: [informe](../phase4-visual-recovery-003.md).
   Candidato local separado en out/human-review/pilot-003-visual-recovery;
-  pendiente de revisión humana. No presentar resultado como éxito autónomo.
+  preservado como evidencia de recuperación. No presentar resultado como éxito autónomo.
+- Piloto 004 asistido: guion revisado aprobado, corte visual silencioso de 60 s
+  renderizado y decodificado correctamente; pendiente de aprobación visual.
+  Ver [informe](../phase4-visual-pilot-004.md).
 - Fases 5–9: MCP, RAG, cloud, productización y portfolio pendiente de desarrollo
   progresivo; no contratar infraestructura antes de la validación real.
 
 ## Siguiente decisión
 
-Revisar el guion y aclarar la aritmética hablada; mejorar la dirección visual
-y obtener aprobación de guion y corte visual según Wait Why antes de sintetizar
-voz o publicar. Mantener el benchmark original inalterado; distinguir el
-resultado humano asistido del resultado autónomo. Medir coste/latencia
-completos, calidad y número de intervenciones. Después probar model routing
-y optimización con una comparación controlada.
+Obtener aprobación del corte visual 004 antes de sintetizar voz. Después
+sincronizar y validar el vídeo final privado, sin publicación.
+Mantener el benchmark original inalterado; distinguir el resultado
+humano asistido del resultado autónomo. Medir coste/latencia completos,
+calidad e intervenciones. Probar model routing y optimización con una
+comparación controlada.
 
 ## Canales
 
@@ -58,3 +61,5 @@ y optimización con una comparación controlada.
 | 2026-12-24 | AI Engineering → Wait Why | Piloto visual bloqueado; candidato separado para revisión | Revisar guion y visual antes de voz |
 | 2026-12-24 | AI Engineering → Portfolio/FDE/Individual Study | Evidencia de pilotos y fallos documentados | Usarla con sus limitaciones; no inventar benchmarks |
 | 2026-12-24 | Todas | Organización en seis líneas con un único repo y estado compartido | Leer el contexto de la línea antes de comenzar |
+
+| 2026-12-24 | Wait Why | Guion aprobado; corte visual 004 renderizado | Aprobación visual antes de voz |

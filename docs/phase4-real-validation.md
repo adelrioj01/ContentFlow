@@ -83,3 +83,7 @@ whole paired benchmark.
 [Visual recovery 003 results](phase4-visual-recovery-003.md): network direct
 access verified, both visual plans structurally valid but critic scored 78
 twice. Next decision is human review rather than more autonomous retries.
+
+[Human-assisted visual pilot 004](phase4-visual-pilot-004.md): approved
+revised script and actual 60-second silent visual export, technically valid.
+Visual approval and aligned narration remain pending; not autonomous success.
