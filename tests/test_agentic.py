@@ -58,11 +58,19 @@ class FakeProvider:
             result = {"headline": "Test headline", "narration": "Primera frase. Segunda frase.", "call_to_action": "Sigue aprendiendo", "claims": []}
         elif role == "script_review":
             result = review(99, ["Blocking issue"]) if count <= self.reject_script else review()
+            if schema.get("title") == "ScriptAssessment":
+                score = result.pop("score")
+                result |= {name: {"score": score, "evidence": "Test evidence"} for name in
+                           ("hook","clarity","grounding","pacing","payoff","brand_fit")}
         elif role == "visual":
             self.last_visual_payload = payload
             narration = "Changed" if self.invalid_visual and count == 1 else payload["approved_script"]["narration"]
             result = {"headline": "Test headline", "narration": narration, "scenes": [
                 {"title": "Hook", "body": "First", "caption": narration, "durationSeconds": 10}]}
+            if schema.get("title") == "CreativePlanDraft":
+                result.pop("narration")
+                result["callToAction"] = "Follow"
+                result["scenes"][0]["accent"] = "#B7FF3C"
         elif role == "visual_review":
             result = review(60) if count <= self.reject_visual else review()
         else:

@@ -1,15 +1,16 @@
-# Script critic v2
-Independently review the script against the brief, selected angle, source packet and
-channel guide. Score 0–100 on hook, coherence, factual support, duration/pacing, payoff
-and brand fit. Give concrete improvements, and list blockers when materially misleading
-claims, unsupported factual assertions, major brief violations, or other critical
-failures exist. Never pass based on unsupported claims. A high score cannot override
-a blocker. Review only; do not rewrite or publish. Return Review JSON.
+# Script critic - criterion review v1
 
-Calibrate the overall score: 90-100 exceptional; 80-89 strong and ready to move
-to visual planning despite minor refinements; 70-79 materially needs revision;
-below 70 major issues. Be specific about what actually prevents readiness
-rather than requiring every optional improvement. Any critical blocker still
-overrides score. Check the actual revised script against supplied facts and
-criteria; do not score based on a preferred prior score. Evaluate script-level
-quality only; do not penalize missing production assets or completed visuals.
+Review the actual script against the brief, selected angle, evidence and
+channel guide, independently of prior critics. Evaluate each criterion:
+hook (15%), clarity and causal sequence (20%), factual grounding and
+qualifications (25%), expected pacing/duration (15%), payoff (15%), and
+brand fit (10%). For each provide an integer score 0-100 and concrete evidence
+from the actual narration. Use 90-100 exceptional, 80-89 strong, 70-79 materially
+needs revision, below 70 major issues. Do not penalize missing production
+assets, visuals or actions that belong to later stages. Only assign a score
+for a deficiency that actually exists in the spoken script: check calculations,
+numbers, parallel/sequential timing and qualifications before citing ambiguity.
+Report critical blockers for materially misleading or unsupported assertions
+or major brief violations. List targeted changes addressing material issues.
+Never pass on unsupported claims. Application code computes the weighted
+score; any critical blocker overrides it. Return only ScriptAssessment JSON.

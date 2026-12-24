@@ -76,3 +76,27 @@ class Review(Contract):
 
     def passes(self, threshold: int) -> bool:
         return self.score >= threshold and not self.blocking_issues
+
+
+class ScriptCriterion(Contract):
+    score: Score
+    evidence: NonEmpty
+
+
+class ScriptAssessment(Contract):
+    hook: ScriptCriterion
+    clarity: ScriptCriterion
+    grounding: ScriptCriterion
+    pacing: ScriptCriterion
+    payoff: ScriptCriterion
+    brand_fit: ScriptCriterion
+    blocking_issues: list[str]
+    improvements: list[str]
+    rationale: NonEmpty
+
+    def as_review(self) -> Review:
+        weights = {"hook": 15, "clarity": 20, "grounding": 25,
+                   "pacing": 15, "payoff": 15, "brand_fit": 10}
+        score = sum(getattr(self, name).score * weight for name, weight in weights.items()) // 100
+        return Review(score=score, blocking_issues=self.blocking_issues,
+                      improvements=self.improvements, rationale=self.rationale)

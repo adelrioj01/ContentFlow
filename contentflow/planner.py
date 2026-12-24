@@ -8,13 +8,14 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from .channels import ChannelContext
-from .models import Brief, VideoPlan, Scene, StoryLayer, WordTiming, FollowCta
+from .models import Brief, VideoPlan
+from .drafts import CreativePlanDraft, CreativeSceneDraft, DRAFT_INSTRUCTIONS, assemble_draft
 from .agentic.contracts import WorkflowConfig
 from .agentic.providers import Ledger, OpenAIProvider
 from .telemetry import usage_summary
 
 
-_PLAN_FIELDS = set().union(*(set(cls.model_fields) for cls in (VideoPlan, Scene, StoryLayer, WordTiming, FollowCta)))
+_PLAN_FIELDS = set().union(*(set(cls.model_fields) for cls in (CreativePlanDraft, CreativeSceneDraft)))
 
 def build_prompt(prompt_path: Path, channel: ChannelContext | None = None) -> str:
     prompt = prompt_path.read_text(encoding="utf-8")
@@ -25,7 +26,7 @@ def build_prompt(prompt_path: Path, channel: ChannelContext | None = None) -> st
     prompt += "\n\n# Creation skill (planning-relevant rules only)\n" + create_skill
     if channel:
         prompt += "\n\n# Selected channel editorial guide\n" + channel.guide
-    prompt += "\n\nOnly return the plan JSON now; do not simulate later stages, publish, or override the schema or hard production rules."
+    prompt += "\n\nOnly return the creative draft JSON now; do not simulate later stages, publish, or override the schema or hard production rules.\n" + DRAFT_INSTRUCTIONS
     return prompt
 
 
@@ -39,25 +40,17 @@ def create_plan(brief: Brief, prompt_path: Path, model: str | None = None, *,
     provider = provider or OpenAIProvider(config)
     prompt = build_prompt(prompt_path, channel)
     payload = {"brief": brief.model_dump()}
-    schema = VideoPlan.model_json_schema()
+    schema = CreativePlanDraft.model_json_schema()
     def validate(reply):
-        plan = VideoPlan.model_validate_json(reply.content)
-        # Brand identity is a deterministic constraint, not discretionary model output.
-        plan.brandName = brief.brand_name
-        plan.brandTagline = brief.brand_tagline
-        plan.handle = brief.handle
-        if not all(scene.caption for scene in plan.scenes):
-            raise ValueError("missing_scene_captions")
-        if plan.asset_references() or any(scene.wordTimings is not None for scene in plan.scenes):
-            raise ValueError("unverified_assets_or_word_timings")
-        return plan
+        draft = CreativePlanDraft.model_validate_json(reply.content)
+        return assemble_draft(draft, brief, channel.profile.channel_id if channel else None)
 
     if job is None:
         return validate(provider.complete("baseline", prompt, payload, schema))
 
     (job / "baseline-workflow.json").write_text(json.dumps({
         "model": selected, "max_output_tokens": max_output_tokens, "prompt": prompt,
-        "brief": brief.model_dump(), "schema_repair_limit": 1}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        "brief": brief.model_dump(), "schema_repair_limit": 1, "plan_contract": "creative-draft-v1"}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     ledger = Ledger(job / "usage.sqlite", 2)
     diagnostics = []
     try:
@@ -83,6 +76,6 @@ def create_plan(brief: Brief, prompt_path: Path, model: str | None = None, *,
                 # Prior generated text is input data only; preserve its creative
                 # intent where valid, correct schema defects without inventing assets.
                 payload = {"brief": brief.model_dump(), "previous_candidate": reply.content,
-                           "validation_issues": issues, "repair": "Correct structure only; return a valid VideoPlan."}
+                           "validation_issues": issues, "repair": "Correct structure only; return a valid CreativePlanDraft."}
     finally:
         (job / "usage.json").write_text(json.dumps(usage_summary(ledger.rows(), 2), indent=2) + "\n", encoding="utf-8")

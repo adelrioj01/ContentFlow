@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from .contracts import WorkflowConfig
+from ..drafts import strict_draft_format
 
 
 class BudgetExceeded(RuntimeError):
@@ -62,7 +63,9 @@ class OpenAIProvider:
             model=self.config.model,
             messages=[{"role": "system", "content": prompt},
                       {"role": "user", "content": json.dumps({"input": payload, "schema": schema}, ensure_ascii=False)}],
-            response_format={"type": "json_object"},
+            response_format=(strict_draft_format(schema, "script_assessment") if schema.get("title") == "ScriptAssessment"
+                             else strict_draft_format(schema) if schema.get("title") == "CreativePlanDraft"
+                             else {"type": "json_object"}),
             max_completion_tokens=self.config.max_output_tokens,
         )
         usage = getattr(result, 'usage', None)

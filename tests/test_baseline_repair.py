@@ -19,8 +19,8 @@ class BaselineRepairTests(unittest.TestCase):
                 self.payloads = []
             def complete(self, role, prompt, payload, schema):
                 self.payloads.append(payload)
-                plan = {"headline":"Story", "narration":"A useful story.",
-                        "scenes":[{"title":"Hook","body":"Action","durationSeconds":10,"caption":"A useful story."}]}
+                plan = {"headline":"Story", "callToAction":"Follow",
+                        "scenes":[{"title":"Hook","body":"Action","durationSeconds":10,"caption":"A useful story.","accent":"#B7FF3C"}]}
                 if len(self.payloads) == 1:
                     plan["unexpected_private_field"] = "private content"
                 return Reply(json.dumps(plan), 10, 10)
@@ -30,6 +30,8 @@ class BaselineRepairTests(unittest.TestCase):
             result = create_plan(BRIEF, ROOT/"prompts/v1/plan.md", "mock",
                                  channel=CHANNEL, job=job, provider=provider)
             self.assertEqual(result.narration, "A useful story.")
+            self.assertEqual(result.scenes[0].captionWords, 2)
+            self.assertEqual(result.scenes[0].layout, "story")
             self.assertEqual(len(provider.payloads), 2)
             diagnostics = (job/"baseline-validation.json").read_text(encoding="utf-8")
             self.assertNotIn("private", diagnostics)

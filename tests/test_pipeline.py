@@ -95,7 +95,7 @@ class Pipeline(unittest.TestCase):
     def test_planner_with_mocked_model(self):
         payload = json.loads(EXAMPLE.read_text(encoding="utf-8"))
         payload.pop("voiceover", None)
-        payload["scenes"] = [{"title": "Hook", "body": "Example", "durationSeconds": 10, "caption": payload["narration"]}]
+        payload = {"headline": payload["headline"], "callToAction": "Follow", "scenes": [{"title": "Hook", "body": "Example", "durationSeconds": 10, "caption": payload["narration"], "accent": "#B7FF3C"}]}
         calls = {}
         class FakeOpenAI:
             def __init__(self, api_key, **kwargs):
@@ -109,7 +109,8 @@ class Pipeline(unittest.TestCase):
             plan = create_plan(brief, ROOT / "prompts/v1/plan.md")
         self.assertEqual(plan.brandName, brief.brand_name)
         self.assertEqual(calls["model"], "test-model")
-        self.assertEqual(calls["response_format"], {"type": "json_object"})
+        self.assertEqual(calls["response_format"]["type"], "json_schema")
+        self.assertTrue(calls["response_format"]["json_schema"]["strict"])
 
     def test_failed_voice_job_records_failure_without_secrets(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"ELEVENLABS_API_KEY": "test-key", "ELEVENLABS_VOICE_ID": "test-voice"}), patch("contentflow.__main__.synthesize", side_effect=RuntimeError("SECRET")):

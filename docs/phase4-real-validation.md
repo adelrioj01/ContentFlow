@@ -68,3 +68,8 @@ See [live pilot 001 results and failure analysis](phase4-pilot-001.md).
 The next run uses revised prompts and a bounded baseline schema repair. It is
 a development iteration; preserve the first result and do not compare it as
 an unchanged replication.
+
+See [live pilot 002 results](phase4-pilot-002.md). After the second live run,
+the creative draft contract was narrowed and the internal script reviewer
+now returns per-criterion evidence and scores. The renderer contract and
+human publishing approval are unchanged.

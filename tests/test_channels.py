@@ -122,7 +122,7 @@ class Channels(unittest.TestCase):
         calls = {}
         payload = json.loads(PLAN.read_text(encoding="utf-8"))
         payload.pop("voiceover", None)
-        payload["scenes"] = [{"title": "Hook", "body": "Example", "durationSeconds": 10, "caption": payload["narration"]}]
+        payload = {"headline": payload["headline"], "callToAction": "Follow", "scenes": [{"title": "Hook", "body": "Example", "durationSeconds": 10, "caption": payload["narration"], "accent": "#B7FF3C"}]}
         class FakeOpenAI:
             def __init__(self, api_key, **kwargs):
                 self.chat = types.SimpleNamespace(completions=self)

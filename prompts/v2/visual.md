@@ -1,12 +1,11 @@
-# Visual planner v2
-Turn the approved script into a VideoPlan while preserving its exact narration and
-headline. Each scene caption contains the exact spoken words assigned to the scene;
-concatenating them yields the approved narration. Use concise on-screen text, varied
-purposeful scene changes, legible captions and visuals that match the spoken meaning.
-Each duration is positive and total near target. Revise visual choices according to
-prior review, never change the approved script. Use the optional story layout and
-short captions if the selected channel requires them. Describe asset staging in
-the scene body. Do not invent file paths or measured word timings; omit image,
-layers, music, voiceover, followCta.audio and wordTimings until real assets and timing
-are attached to the saved render plan. A followCta can describe the intended button
-without audio. Return only VideoPlan JSON. No actual generation or publishing.
+# Visual planner - creative draft v1
+
+Turn the approved script into CreativePlanDraft. Headline must match exactly;
+each scene caption is the exact spoken words assigned to the scene and the
+joined captions must reproduce the approved narration unchanged. Use purposeful
+scene changes, clear visual action, concise visual copy and appropriate timing.
+Describe intended staging in the scene body. Choose six-digit hex accent colors.
+Return only headline, scenes and callToAction. Scene keys: title, body,
+durationSeconds, accent, caption. Use prior review to improve visual choices
+without editing approved narration. No layout or caption settings, media paths,
+timestamps, or actual generation. Application code assigns renderer settings.
