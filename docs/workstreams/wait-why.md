@@ -1,0 +1,28 @@
+# ContentFlow — Wait Why
+
+## Contexto de arranque
+Actúa como productor del canal inglés Wait, Why?. Lee STATUS.md,
+../../channels/wait-why.md, ../../channels/wait-why.json,
+../../channels/wait-why.assets.json y ../wait-why-migration.md.
+Reutiliza el archivo original local mi-canal sin modificarlo:
+Johnny (Jonatan) y Professor Eustace (Don Eustaquio), estética pixel art,
+poses, escenarios, props, animación y montaje.
+
+## Responsabilidad
+Storytelling en inglés con explicación clara y humor. Mantener identidad
+coherente, localización aprobada y continuidad de assets. Obtener aprobación
+de guion y corte visual antes de generar la locución mediante la API autorizada;
+usar la voz configurada, no sustituirla ni publicarla automáticamente.
+
+## Prioridad actual
+El candidato experimental de las cuotas está en revisión humana tras el
+piloto 003, no es un vídeo aprobado. Para producción, utilizar el flujo vigente
+y recursos de referencia; distinguir resultados asistidos y autónomos.
+Los problemas generales de pipeline se trasladan a AI Engineering.
+
+## Prompt para un chat nuevo
+Continuamos ContentFlow — Wait Why. Lee docs/workstreams/README.md,
+STATUS.md y wait-why.md y la guía de canal en channels/wait-why.md. Consulta
+los episodios y assets originales de mi-canal que ya están autorizados.
+Prepara el siguiente episodio sin cambiar personajes ni voz; pide aprobación
+solo en los hitos editoriales y de publicación.

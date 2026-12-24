@@ -160,3 +160,10 @@ The previous branch based on MoneyPrinterTurbo is historical third-party-derived
 
 For the local, no-network configuration check and the phase 4 pilot protocol,
 see [Phase 4 real validation](docs/phase4-real-validation.md).
+
+## Organización del proyecto
+
+Consulta [las seis líneas de trabajo](docs/workstreams/README.md) y el
+[estado compartido](docs/workstreams/STATUS.md) antes de iniciar trabajo en
+una conversación de ContentFlow. Todas las líneas usan este repositorio y
+las mismas guías, sin duplicar la arquitectura.

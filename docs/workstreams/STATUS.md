@@ -1,0 +1,60 @@
+# Estado compartido — 2026-12-24
+
+## Repositorio y ramas
+
+- Repo: adelrioj01/ContentFlow.
+- Checkout local: wait-why-integration (directorio dentro de ContentFlowX).
+- PR #2: fases 1–3, feat/contentflow-foundations-v1 → main; abierto, borrador.
+- PR #3: fase 4, feat/contentflow-phase4-validation → feat/wait-why-channel-v1;
+  abierto, borrador. Integra los cambios técnicos posteriores a la migración.
+- Los cambios anteriores se subieron mediante el conector de GitHub;
+  no asumir que la rama activa local contiene los mismos commits. Conservar los
+  cambios locales y los episodios no rastreados. No fusionar automáticamente.
+
+## Fases y evidencia
+
+- Fases 1–3: arquitectura modular, LangGraph, checkpoints, request ledger,
+  benchmark A/B, evaluaciones offline y observabilidad; implementadas.
+- Fase 4: en curso. OpenAI y ElevenLabs responden desde la ejecución local
+  autorizada; presencia y autenticación de metadatos comprobadas. La
+  generación de voz de esta fase y su render completo siguen sin validar.
+- 82 tests offline superados después del último cambio de visual beats y
+  recuperación. El uso de clientes simulados no constituye prueba de calidad.
+- Tres pilotos reales emparejados y una recuperación visual separada:
+  ver [documentación de fase 4](../phase4-real-validation.md).
+  Coste estimado acumulado USD 0.23399475 (tarifa de lista, no factura).
+  Tercer piloto: baseline válido estructuralmente pero guion de 47 palabras
+  para 65 s; guion multiagente 88/100, visual rechazado.
+  Recuperación visual: ambas estructuras válidas, 78/100 en ambas críticas.
+  No hay una comparación ciega completada ni un vídeo nuevo de este piloto.
+- Resultado de recuperación: [informe](../phase4-visual-recovery-003.md).
+  Candidato local separado en out/human-review/pilot-003-visual-recovery;
+  pendiente de revisión humana. No presentar resultado como éxito autónomo.
+- Fases 5–9: MCP, RAG, cloud, productización y portfolio pendiente de desarrollo
+  progresivo; no contratar infraestructura antes de la validación real.
+
+## Siguiente decisión
+
+Revisar el guion y aclarar la aritmética hablada; mejorar la dirección visual
+y obtener aprobación de guion y corte visual según Wait Why antes de sintetizar
+voz o publicar. Mantener el benchmark original inalterado; distinguir el
+resultado humano asistido del resultado autónomo. Medir coste/latencia
+completos, calidad y número de intervenciones. Después probar model routing
+y optimización con una comparación controlada.
+
+## Canales
+
+- AInsider: perfil y guía en channels/ainsider.json y channels/ainsider.md.
+  Voz independiente pendiente de configuración/validación.
+- Wait Why: perfil y guía en channels/wait-why.json y channels/wait-why.md.
+  Personajes/poses/assets originales en el archivo local mi-canal, catalogados
+  en channels/wait-why.assets.json. Primer episodio inglés previo ya producido
+  mediante el flujo asistido; no confundirlo con render validado de la fase 4.
+
+## Registro de traspasos
+
+| Fecha | Línea | Cambio | Próximo paso |
+|---|---|---|---|
+| 2026-12-24 | AI Engineering → Wait Why | Piloto visual bloqueado; candidato separado para revisión | Revisar guion y visual antes de voz |
+| 2026-12-24 | AI Engineering → Portfolio/FDE/Individual Study | Evidencia de pilotos y fallos documentados | Usarla con sus limitaciones; no inventar benchmarks |
+| 2026-12-24 | Todas | Organización en seis líneas con un único repo y estado compartido | Leer el contexto de la línea antes de comenzar |
