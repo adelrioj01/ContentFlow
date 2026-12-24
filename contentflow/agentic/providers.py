@@ -64,6 +64,7 @@ class OpenAIProvider:
             messages=[{"role": "system", "content": prompt},
                       {"role": "user", "content": json.dumps({"input": payload, "schema": schema}, ensure_ascii=False)}],
             response_format=(strict_draft_format(schema, "script_assessment") if schema.get("title") == "ScriptAssessment"
+                             else strict_draft_format(schema, "visual_plan_draft") if schema.get("title") == "VisualPlanDraft"
                              else strict_draft_format(schema) if schema.get("title") == "CreativePlanDraft"
                              else {"type": "json_object"}),
             max_completion_tokens=self.config.max_output_tokens,

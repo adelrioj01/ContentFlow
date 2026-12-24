@@ -73,3 +73,9 @@ See [live pilot 002 results](phase4-pilot-002.md). After the second live run,
 the creative draft contract was narrowed and the internal script reviewer
 now returns per-criterion evidence and scores. The renderer contract and
 human publishing approval are unchanged.
+
+See [pilot 003 and visual-only recovery](phase4-pilot-003.md).
+Baseline structural success is not editorial success. The agentic script
+gate passed; the visual gate did not. The follow-up reuses the accepted
+script with a separate four-request ceiling rather than re-running the
+whole paired benchmark.

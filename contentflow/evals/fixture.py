@@ -21,7 +21,12 @@ class FixtureProvider:
                       "brandName": brief["brand_name"], "brandTagline": brief["brand_tagline"], "handle": brief["handle"],
                       "scenes": [{"title": "Synthetic example" if english else "Ejemplo sintético", "body": "Integration test" if english else "Prueba de integración",
                                   "durationSeconds": brief["target_duration_seconds"], "caption": narration}]}
-            if schema.get("title") == "CreativePlanDraft":
+            if schema.get("title") == "VisualPlanDraft":
+                result = {"scenes":[{"beatId":beat["beatId"],"title":"Synthetic",
+                          "body":"Integration test","accent":"#B7FF3C",
+                          "durationSeconds":brief["target_duration_seconds"]/len(payload["beats"])}
+                          for beat in payload["beats"]]}
+            elif schema.get("title") == "CreativePlanDraft":
                 result = {"headline": headline, "callToAction": "Follow",
                           "scenes": [scene | {"accent": "#B7FF3C"} for scene in result["scenes"]]}
         elif role == "ideas":

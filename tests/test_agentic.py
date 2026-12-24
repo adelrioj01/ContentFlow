@@ -10,7 +10,7 @@ from unittest.mock import patch
 from contentflow.__main__ import ROOT, parser, run
 from contentflow.agentic.contracts import WorkflowConfig
 from contentflow.agentic.providers import BudgetExceeded, Reply, TransientProviderError
-from contentflow.agentic.workflow import PlanningRejected, create_agentic_plan, resume_agentic_plan
+from contentflow.agentic.workflow import PlanningRejected, build_bundle, create_agentic_plan, execute, resume_agentic_plan
 from contentflow.agentic.artifact import review_artifact
 from contentflow.channels import load_channel, resolve_brief
 from contentflow.models import VideoPlan
@@ -67,7 +67,11 @@ class FakeProvider:
             narration = "Changed" if self.invalid_visual and count == 1 else payload["approved_script"]["narration"]
             result = {"headline": "Test headline", "narration": narration, "scenes": [
                 {"title": "Hook", "body": "First", "caption": narration, "durationSeconds": 10}]}
-            if schema.get("title") == "CreativePlanDraft":
+            if schema.get("title") == "VisualPlanDraft":
+                result = {"scenes":[{"beatId":999 if self.invalid_visual and count == 1 else beat["beatId"],
+                           "title":"Hook","body":"First","accent":"#B7FF3C","durationSeconds":10}
+                           for beat in payload["beats"]]}
+            elif schema.get("title") == "CreativePlanDraft":
                 result.pop("narration")
                 result["callToAction"] = "Follow"
                 result["scenes"][0]["accent"] = "#B7FF3C"
@@ -121,6 +125,23 @@ class GraphTests(unittest.TestCase):
             self.generate(Path(tmp), provider)
             self.assertEqual(provider.roles.count("visual"), 2)
             self.assertEqual(provider.roles.count("visual_review"), 1)
+
+    def test_visual_recovery_runs_only_visual_stages(self):
+        bundle = build_bundle(ROOT, BRIEF, CHANNEL, self.config())
+        bundle["recovery_initial_state"] = {
+            "status":"running","script":{"headline":"Test headline","narration":"Primera frase. Segunda frase.",
+                                           "call_to_action":"Follow","claims":[]},
+            "script_reviews":[{"score":90,"passed":True,"blocking_issues":[]}],
+            "script_attempts":1,"selected":{"id":"fixture"},"visual_attempts":0,
+        }
+        bundle["request_limit"] = 4
+        with tempfile.TemporaryDirectory() as tmp:
+            provider = FakeProvider()
+            plan = execute(Path(tmp), bundle, provider)
+            self.assertEqual(provider.roles, ["visual", "visual_review"])
+            self.assertEqual(plan.narration, "Primera frase. Segunda frase.")
+            usage = json.loads((Path(tmp)/"usage.json").read_text(encoding="utf-8"))
+            self.assertEqual(usage["max_requests"], 4)
 
     def test_checkpoint_resume_only_repeats_failed_node(self):
         with tempfile.TemporaryDirectory() as tmp:

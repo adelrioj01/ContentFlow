@@ -59,3 +59,55 @@ def strict_draft_format(schema: dict, name: str = "creative_plan_draft") -> dict
         return value
     return {"type": "json_schema", "json_schema": {
         "name": name, "strict": True, "schema": clean(schema)}}
+
+
+class VisualSceneDraft(Contract):
+    beatId: int = Field(ge=1)
+    title: NonEmpty
+    body: NonEmpty
+    durationSeconds: float = Field(ge=0.5, le=180)
+    accent: Color
+
+
+class VisualPlanDraft(Contract):
+    scenes: list[VisualSceneDraft] = Field(min_length=1, max_length=60)
+
+
+def narration_beats(narration: str, max_words: int = 26) -> list[dict]:
+    """Partition ordered words, preferentially at sentence/clause boundaries."""
+    if max_words < 1:
+        raise ValueError("max_words must be positive")
+    words = narration.split()
+    beats = []
+    pos = 0
+    while pos < len(words):
+        end = min(len(words), pos + max_words)
+        if end < len(words):
+            preferred = [i for i in range(pos + min(12, max_words), end + 1)
+                         if words[i-1].rstrip('\"”’').endswith((".", "!", "?", ";", ":"))]
+            if preferred:
+                end = preferred[-1]
+        beats.append({"beatId": len(beats) + 1, "spoken": " ".join(words[pos:end])})
+        pos = end
+    return beats
+
+
+def assemble_visual(draft: VisualPlanDraft, brief: Brief, channel_id: str | None,
+                    headline: str, narration: str, call_to_action: str) -> VideoPlan:
+    beats = narration_beats(narration)
+    if [scene.beatId for scene in draft.scenes] != [beat["beatId"] for beat in beats]:
+        raise ValueError("Visual draft must include each beat exactly once and in order.")
+    scenes = [CreativeSceneDraft.model_validate(
+        scene.model_dump(exclude={"beatId"}) | {"caption": beat["spoken"]})
+        for scene, beat in zip(draft.scenes, beats)]
+    return assemble_draft(CreativePlanDraft(headline=headline, scenes=scenes,
+                                           callToAction=call_to_action), brief, channel_id)
+
+
+VISUAL_BEAT_INSTRUCTIONS = """
+Return VisualPlanDraft containing one scene per supplied beat. Include beatId,
+title, body, durationSeconds and six-digit hex accent. Preserve beat IDs in
+order; do not copy, edit or generate spoken words, captions, headline or CTA.
+Describe visually distinct actions, composition, numeric labels and readable
+payoff in the body. The application attaches the original spoken words unchanged.
+"""

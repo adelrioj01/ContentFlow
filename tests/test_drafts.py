@@ -1,6 +1,8 @@
 import unittest
 
-from contentflow.drafts import CreativePlanDraft, strict_draft_format
+from contentflow.drafts import CreativePlanDraft, VisualPlanDraft, assemble_visual, narration_beats, strict_draft_format
+from contentflow.channels import load_channel, resolve_brief
+from pathlib import Path
 from contentflow.agentic.contracts import ScriptAssessment
 
 
@@ -24,3 +26,17 @@ class DraftContractTests(unittest.TestCase):
         data["grounding"]["score"] = 100
         data["blocking_issues"] = ["Critical"]
         self.assertFalse(ScriptAssessment.model_validate(data).as_review().passes(80))
+
+    def test_visual_beats_reconstruct_narration_without_model_copying(self):
+        narration = " ".join(f"word{i}" for i in range(61))
+        beats = narration_beats(narration)
+        self.assertEqual(" ".join(beat["spoken"] for beat in beats), narration)
+        channel = load_channel(Path(__file__).resolve().parents[1], "wait-why")
+        brief = resolve_brief({"topic":"Story","objective":"Explain"}, channel)
+        data = {"scenes":[{"beatId":b["beatId"],"title":"Beat","body":"Action","accent":"#123456",
+                            "durationSeconds":20} for b in beats]}
+        plan = assemble_visual(VisualPlanDraft.model_validate(data), brief, "wait-why", "Headline", narration, "Follow")
+        self.assertEqual(plan.narration, narration)
+        data["scenes"][1]["beatId"] = 1
+        with self.assertRaises(ValueError):
+            assemble_visual(VisualPlanDraft.model_validate(data), brief, "wait-why", "Headline", narration, "Follow")

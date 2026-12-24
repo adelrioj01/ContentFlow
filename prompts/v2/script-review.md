@@ -14,3 +14,6 @@ Report critical blockers for materially misleading or unsupported assertions
 or major brief violations. List targeted changes addressing material issues.
 Never pass on unsupported claims. Application code computes the weighted
 score; any critical blocker overrides it. Return only ScriptAssessment JSON.
+
+Use supplied spoken_word_count and estimated_words_per_minute when available;
+do not estimate the word count yourself.
