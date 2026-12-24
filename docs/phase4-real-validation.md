@@ -79,3 +79,7 @@ Baseline structural success is not editorial success. The agentic script
 gate passed; the visual gate did not. The follow-up reuses the accepted
 script with a separate four-request ceiling rather than re-running the
 whole paired benchmark.
+
+[Visual recovery 003 results](phase4-visual-recovery-003.md): network direct
+access verified, both visual plans structurally valid but critic scored 78
+twice. Next decision is human review rather than more autonomous retries.
