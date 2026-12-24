@@ -72,7 +72,7 @@ def main() -> int:
         bundle = recovery_bundle(ROOT, args.source)
         rate = RateCard.model_validate_json(args.rate_card.read_text(encoding="utf-8")) if args.rate_card else None
         print(json.dumps({"scope": bundle["scope"], "source": bundle["source_run"],
-                          "beats": len(narration_beats(bundle["recovery_initial_state"]["script"]["narration"], 16 if bundle["plan_contract"] == "visual-beats-v2" else 26)),
+                          "beats": len(narration_beats(bundle["recovery_initial_state"]["script"]["narration"], 16 if bundle["plan_contract"] in {"visual-beats-v2","visual-beats-v3"} else 26)),
                           "max_requests": bundle["request_limit"], "live": args.live}, indent=2))
         if not args.live:
             return 0

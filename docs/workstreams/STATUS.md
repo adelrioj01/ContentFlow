@@ -19,8 +19,9 @@
   autorizada; presencia y autenticación de metadatos comprobadas. La
   generación de voz y el render completo se validaron en piloto asistido 004;
   no en el camino autónomo.
-- 92 tests offline superados después del último cambio de visual beats y
-  recuperación. El uso de clientes simulados no constituye prueba de calidad.
+- 102 tests offline superados con FFmpeg/ffprobe disponibles después del
+  cambio de vinculación de assets y render alternativo. El uso de clientes
+  simulados no constituye prueba de calidad.
 - Tres pilotos reales emparejados y una recuperación visual separada:
   ver [documentación de fase 4](../phase4-real-validation.md).
   Coste estimado de los tres primeros pilotos USD 0.23399475 (tarifa de lista, no factura).
@@ -35,15 +36,21 @@
   renderizado, decodificado y aprobado; locución ElevenLabs directa y vídeo
   final privado de 59.1 s verificados técnicamente. Ver [informe final](../phase4-final-pilot-004.md).
   Ver [informe](../phase4-visual-pilot-004.md).
+- Piloto 006: vinculación automática y dos MP4 silenciosos reales, 65.0 y
+  63.4 s, ambos con gate técnico aprobado; el rechazo creativo original del
+  brazo multiagente sigue vigente. Sin nuevas llamadas de pago. Ver
+  [informe](../phase4-visual-binding-006.md). Pendientes calidad editorial
+  independiente y camino v3 en vivo con voz aprobada.
 - Fases 5–9: MCP, RAG, cloud, productización y portfolio pendiente de desarrollo
   progresivo; no contratar infraestructura antes de la validación real.
 
 ## Siguiente decisión
 
-No repetir el A/B pagado sin cambio sustantivo. Implementar vinculación
-estructurada de recursos visuales y preflight de composición/render.
-Preservar la evidencia negativa; validar ambos brazos y obtener revisión
-independiente con el mismo inventario/renderer. Probar routing en una muestra
+No repetir el A/B pagado sin cambio sustantivo. Ya implementada la vinculación
+estructurada de recursos visuales y preflight de composición/render en el
+[piloto 006](../phase4-visual-binding-006.md). Preservar la evidencia negativa;
+corregir defectos de composición y obtener revisión independiente de cortes
+con el mismo inventario/renderer. Probar routing en una muestra
 mayor de ranking antes de activar la configuración experimental; caché apagada
 en comparaciones. Revisar cargo ElevenLabs. Mantener el vídeo privado.
 
@@ -67,3 +74,4 @@ en comparaciones. Revisar cargo ElevenLabs. Mantener el vídeo privado.
 | 2026-12-24 | Wait Why | Guion aprobado; corte visual 004 renderizado | Aprobación visual antes de voz |
 | 2026-12-24 | Wait Why | Voz API y render final privado verificados | Revisión editorial; no publicar |
 | 2026-12-24 | AI Engineering | Presupuesto estimado, cache, A/B 005 y replay rank real | Asset binding y evaluación controlada |
+| 2026-12-24 | AI Engineering | Asset binding determinista, contratos y plantillas; piloto 006 | Revisión visual y nueva validación v3 acotada |

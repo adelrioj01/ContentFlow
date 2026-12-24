@@ -10,6 +10,7 @@ NonEmpty = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)
 Color = Annotated[str, StringConstraints(pattern=r"^#[0-9A-Fa-f]{6}$")]
 Unit = Annotated[float, Field(ge=0, le=1)]
 Size = Annotated[float, Field(gt=0, le=1)]
+VisualTemplate = Literal["phone", "products", "receipts", "conversation", "calendar", "ledger", "reaction", "payoff"]
 
 
 class Contract(BaseModel):
@@ -61,6 +62,28 @@ class StoryLayer(Contract):
         return self
 
 
+class GraphicLabel(Contract):
+    label: Annotated[str, StringConstraints(min_length=1, max_length=28)]
+    value: Annotated[str, StringConstraints(min_length=1, max_length=18)]
+
+
+class StoryGraphic(Contract):
+    """Bound, deterministic graphic; no generated media or arbitrary HTML."""
+    kind: Literal["phone", "receipts", "calendar", "ledger"]
+    x: Unit
+    y: Unit
+    width: Size
+    height: Size
+    count: int = Field(default=1, ge=1, le=3)
+    labels: list[GraphicLabel] = Field(default_factory=list, max_length=3)
+
+    @model_validator(mode="after")
+    def check_bounds(self):
+        if self.x + self.width > 1 + 1e-9 or self.y + self.height > 1 + 1e-9:
+            raise ValueError("story graphic must fit inside the frame")
+        return self
+
+
 class WordTiming(Contract):
     word: NonEmpty
     start: float = Field(ge=0)
@@ -85,12 +108,14 @@ class Scene(Contract):
     captionWords: Literal[1, 2] | None = None
     captionY: Unit | None = None
     wordTimings: list[WordTiming] | None = None
+    visualTemplate: VisualTemplate | None = None
+    graphic: StoryGraphic | None = None
 
     _validate_image = field_validator("image")(asset_path)
 
     @model_validator(mode="after")
     def check_story(self):
-        if any(value is not None for value in (self.layers, self.captionWords, self.captionY, self.wordTimings)) and self.layout != "story":
+        if any(value is not None for value in (self.layers, self.captionWords, self.captionY, self.wordTimings, self.visualTemplate, self.graphic)) and self.layout != "story":
             raise ValueError("story layout is required for story layers and caption options")
         if self.wordTimings is not None:
             if not self.caption or [item.word for item in self.wordTimings] != self.caption.split():

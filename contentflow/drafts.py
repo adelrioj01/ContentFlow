@@ -5,7 +5,7 @@ import math
 
 from pydantic import Field
 
-from .models import Brief, Color, Contract, NonEmpty, VideoPlan
+from .models import Brief, Color, Contract, NonEmpty, VideoPlan, VisualTemplate
 
 
 class CreativeSceneDraft(Contract):
@@ -84,6 +84,14 @@ class VisualPlanDraft(Contract):
     scenes: list[VisualSceneDraft] = Field(min_length=1, max_length=60)
 
 
+class GroundableVisualSceneDraft(VisualSceneDraft):
+    visualTemplate: VisualTemplate
+
+
+class GroundableVisualPlanDraft(Contract):
+    scenes: list[GroundableVisualSceneDraft] = Field(min_length=1, max_length=60)
+
+
 def narration_beats(narration: str, max_words: int = 26) -> list[dict]:
     """Partition ordered words, preferentially at sentence/clause boundaries."""
     if max_words < 1:
@@ -103,16 +111,24 @@ def narration_beats(narration: str, max_words: int = 26) -> list[dict]:
     return beats
 
 
-def assemble_visual(draft: VisualPlanDraft, brief: Brief, channel_id: str | None,
+def assemble_visual(draft: VisualPlanDraft | GroundableVisualPlanDraft, brief: Brief, channel_id: str | None,
                     headline: str, narration: str, call_to_action: str, *, max_words: int = 26) -> VideoPlan:
     beats = narration_beats(narration, max_words)
     if [scene.beatId for scene in draft.scenes] != [beat["beatId"] for beat in beats]:
         raise ValueError("Visual draft must include each beat exactly once and in order.")
     scenes = [CreativeSceneDraft.model_validate(
-        scene.model_dump(exclude={"beatId"}) | {"caption": beat["spoken"]})
+        scene.model_dump(exclude={"beatId","visualTemplate"}) | {"caption": beat["spoken"]})
         for scene, beat in zip(draft.scenes, beats)]
-    return assemble_draft(CreativePlanDraft(headline=headline, scenes=scenes,
+    plan = assemble_draft(CreativePlanDraft(headline=headline, scenes=scenes,
                                            callToAction=call_to_action), brief, channel_id)
+    if isinstance(draft, GroundableVisualPlanDraft):
+        if channel_id != "wait-why":
+            raise ValueError("Groundable visual templates support Wait Why only.")
+        data=plan.model_dump(exclude_none=True)
+        for scene, candidate in zip(data["scenes"], draft.scenes):
+            scene["visualTemplate"]=candidate.visualTemplate
+        return VideoPlan.model_validate(data)
+    return plan
 
 
 VISUAL_BEAT_INSTRUCTIONS = """

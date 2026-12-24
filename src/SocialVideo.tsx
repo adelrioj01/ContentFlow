@@ -164,6 +164,66 @@ const StoryCaption = ({scene, sceneDuration}: {scene: Scene; sceneDuration: numb
   );
 };
 
+const BoundGraphic = ({graphic, progress}: {graphic: NonNullable<Scene['graphic']>; progress: number}) => {
+  const {kind, labels, count} = graphic;
+  const dark = '#203b48';
+  const cream = '#fff2d6';
+  const visible = Math.min(count, 1 + Math.floor(progress * count * 1.25));
+  const card = {background: cream, color: dark, border: '3px solid #9c806d', borderRadius: 16,
+    boxShadow: '0 12px 0 #18252b55', padding: '16px 20px'};
+  const labelRows = labels.map((item, i) => <div key={i} style={{display: 'flex', alignItems: 'center',
+    justifyContent: 'space-between', gap: 12, padding: '8px 10px', background: i % 2 ? '#f5e1bd' : '#d8e9df',
+    borderRadius: 10, color: dark}}>
+    <span style={{fontSize: 28, fontWeight: 700, textTransform: 'uppercase'}}>{item.label}</span>
+    <span style={{fontSize: item.value.length > 10 ? 39 : 54, fontWeight: 900, whiteSpace: 'nowrap'}}>{item.value}</span>
+  </div>);
+  return <div style={{position: 'absolute', left: graphic.x * 100 + '%', top: graphic.y * 100 + '%',
+    width: graphic.width * 100 + '%', height: graphic.height * 100 + '%', boxSizing: 'border-box',
+    fontFamily: FONT, display: 'flex', flexDirection: 'column', justifyContent: 'center', overflow: 'hidden'}}>
+    {kind === 'phone' ? <div style={{height: '100%', background: dark, border: '14px solid #18212c',
+      borderRadius: 46, boxShadow: '0 14px 0 #251e2f66', padding: '20px 17px', display: 'flex', flexDirection: 'column', gap: 13}}>
+      <div style={{alignSelf: 'center', width: 82, height: 13, borderRadius: 10, background: '#0e1722'}}/>
+      <div style={{fontSize: 29, color: '#edf3e6', letterSpacing: 1, fontWeight: 800, textAlign: 'center'}}>NOTIFICATIONS</div>
+      {Array.from({length: visible}, (_, i) => <div key={i} style={{...card, padding: 14, display: 'flex', gap: 13,
+        alignItems: 'center', minHeight: 65}}>
+        <div style={{width: 57, height: 57, borderRadius: 14, background: i === 2 ? '#bd6555' : '#4b827c',
+          color: cream, fontSize: 41, fontWeight: 900, display: 'grid', placeItems: 'center'}}>!</div>
+        <div style={{flex: 1, display: 'flex', flexDirection: 'column', gap: 10}}>
+          <div style={{height: 12, background: '#476170', width: '74%', borderRadius: 6}}/>
+          <div style={{height: 9, background: '#a4ada8', width: '52%', borderRadius: 5}}/>
+        </div>
+      </div>)}
+      {labelRows.length > 0 ? <div style={{display: 'flex', flexDirection: 'column', gap: 6}}>{labelRows}</div> : null}
+    </div> : kind === 'receipts' ? <div style={{height: '100%', position: 'relative', display: 'flex', flexDirection: 'column',
+      justifyContent: 'flex-end', gap: 8, padding: 12}}>
+      {Array.from({length: visible}, (_, i) => <div key={i} style={{...card, position: 'absolute',
+        width: '75%', height: '48%', top: 10+i*43, left: 10+i*31, transform: 'rotate('+(-6+i*6)+'deg)',
+        boxSizing: 'border-box'}}>
+        <div style={{fontWeight: 900, fontSize: 28}}>RECEIPT</div>
+        {[80,56,70].map((w,j)=><div key={j} style={{marginTop: 16, height: 9, background: '#ad9b7d', width: w+'%', borderRadius: 3}}/>)}
+      </div>)}
+      {labelRows.length>0 ? <div style={{zIndex: 2, display: 'flex', flexDirection: 'column', gap: 6,
+        background: cream, padding: 10, borderRadius: 14}}>{labelRows}</div>:null}
+    </div>: kind === 'calendar' ? <div style={{...card, height:'100%', display:'flex',flexDirection:'column', gap:9}}>
+      <div style={{background:'#81534d',color:cream,padding:12,fontSize:32,fontWeight:900,textAlign:'center'}}>MONTH</div>
+      <div style={{flex:1,display:'grid',gridTemplateColumns:'repeat(4, 1fr)',gap:7}}>
+        {Array.from({length:12},(_,i)=><div key={i} style={{border:'2px solid #c0ae91',borderRadius:7,background:i===5?'#d4e5d7':'#f5e5c7',
+          position:'relative',display:'flex',alignItems:'center',justifyContent:'center'}}>
+          {i===5? <div style={{display:'flex',flexDirection:'column',gap:4,width:'88%',padding:6}}>
+            {Array.from({length:visible},(_,j)=><div key={j} style={{height:22,borderRadius:4,background:'#bf6b56',border:'2px solid #874b42'}}/>)}
+          </div>:null}
+        </div>)}
+      </div>
+      {labelRows.length>0?<div style={{display:'flex',flexDirection:'column',gap:5}}>{labelRows}</div>:null}
+    </div> : <div style={{...card, height:'100%', display:'flex', flexDirection:'column', justifyContent:'center', gap:8}}>
+      {labelRows.length ? labelRows : <div style={{display:'flex',gap:15,justifyContent:'center',alignItems:'flex-end',height:'85%'}}>
+        {Array.from({length:visible},(_,i)=><div key={i} style={{background:'#4b827c',width:'26%',height:'72%',borderRadius:12,
+          border:'3px solid #355b56'}}/>)}
+      </div>}
+    </div>}
+  </div>;
+};
+
 const StoryScene = ({scene, sceneDuration}: {scene: Scene; sceneDuration: number}) => {
   const frame = useCurrentFrame();
   const progress = Math.min(1, Math.max(0, frame / Math.max(1, sceneDuration - 1)));
@@ -175,6 +235,7 @@ const StoryScene = ({scene, sceneDuration}: {scene: Scene; sceneDuration: number
         const y = layer.y + ((layer.endY ?? layer.y) - layer.y) * progress;
         return <Img key={`${index}-${layer.image}`} src={staticFile(layer.image)} style={{position: 'absolute', left: `${x * 100}%`, top: `${y * 100}%`, width: `${layer.width * 100}%`, height: `${layer.height * 100}%`, objectFit: 'contain', imageRendering: 'pixelated'}} />;
       })}
+      {scene.graphic ? <BoundGraphic graphic={scene.graphic} progress={progress}/> : null}
       <StoryCaption scene={scene} sceneDuration={sceneDuration} />
     </AbsoluteFill>
   );

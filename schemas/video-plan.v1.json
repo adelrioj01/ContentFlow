@@ -52,6 +52,29 @@
       "title": "FollowCta",
       "type": "object"
     },
+    "GraphicLabel": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 28,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "value": {
+          "maxLength": 18,
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "title": "GraphicLabel",
+      "type": "object"
+    },
     "Scene": {
       "additionalProperties": false,
       "properties": {
@@ -175,6 +198,39 @@
           ],
           "default": null,
           "title": "Wordtimings"
+        },
+        "visualTemplate": {
+          "anyOf": [
+            {
+              "enum": [
+                "phone",
+                "products",
+                "receipts",
+                "conversation",
+                "calendar",
+                "ledger",
+                "reaction",
+                "payoff"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Visualtemplate"
+        },
+        "graphic": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StoryGraphic"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -183,6 +239,70 @@
         "durationSeconds"
       ],
       "title": "Scene",
+      "type": "object"
+    },
+    "StoryGraphic": {
+      "additionalProperties": false,
+      "description": "Bound, deterministic graphic; no generated media or arbitrary HTML.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "phone",
+            "receipts",
+            "calendar",
+            "ledger"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "x": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Y",
+          "type": "number"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Width",
+          "type": "number"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Height",
+          "type": "number"
+        },
+        "count": {
+          "default": 1,
+          "maximum": 3,
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "labels": {
+          "items": {
+            "$ref": "#/$defs/GraphicLabel"
+          },
+          "maxItems": 3,
+          "title": "Labels",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "title": "StoryGraphic",
       "type": "object"
     },
     "StoryLayer": {

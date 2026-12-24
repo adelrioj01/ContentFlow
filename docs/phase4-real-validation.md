@@ -95,3 +95,9 @@ optional persisted estimated USD guard, per-role cost, opt-in job-local cache,
 shorter visual beats, a fixed-model real A/B and a real isolated rank replay.
 The full agentic visual gate remains blocked; routing rank only matched the
 selected idea but did not validate full-pipeline equivalence.
+
+[Verified asset binding pilot 006](phase4-visual-binding-006.md): automatic
+local asset resolution, bounded visual templates and paired silent rendering
+from the already saved real plans without new provider requests. The prior
+agentic creative rejection is preserved; technical render is not editorial
+approval or evidence of equivalent quality.

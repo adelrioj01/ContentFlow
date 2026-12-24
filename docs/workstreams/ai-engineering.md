@@ -14,9 +14,11 @@ con los canales y el flujo asistido existente.
 ## Prioridad actual
 Piloto asistido 004 validado con voz y render real; [piloto 005](../phase4-cost-routing-005.md)
 incorpora costes por rol, presupuesto estimado, cache y routing rank experimental.
-El A/B fijo sigue bloqueado en visual; no rebajar umbrales ni gastar en más
-reintentos hasta vincular recursos visuales estructurados y evaluar ambos
-brazos con el mismo inventario/renderer. No avanzar a cloud todavía.
+El A/B fijo sigue bloqueado en visual. [Piloto 006](../phase4-visual-binding-006.md)
+implementa vinculación verificable y composición limitada con el mismo
+inventario/renderer para ambos brazos. No rebajar umbrales; corregir la puesta
+en escena, medir calidad editorial independiente y luego validar la nueva
+planificación estructurada con presupuesto acotado. No avanzar a cloud todavía.
 
 ## Entregables
 Código, tests, trazas, reportes experimentales, decisiones arquitectónicas.

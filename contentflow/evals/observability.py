@@ -7,7 +7,7 @@ from pathlib import Path
 
 from ..telemetry import read_trace
 
-ALLOWED_STAGES = {"planning", "planning_resume", "voice", "render", "technical_review", "independent_judge", "compliance_review"}
+ALLOWED_STAGES = {"planning", "planning_resume", "visual_binding", "voice", "render", "technical_review", "independent_judge", "compliance_review"}
 ALLOWED_ROLES = {"baseline", "ideas", "rank", "script", "script_review", "visual", "visual_review", "web_research", "judge", "frame_judge"}
 
 

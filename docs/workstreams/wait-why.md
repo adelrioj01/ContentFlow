@@ -22,6 +22,11 @@ Ver [informe final](../phase4-final-pilot-004.md). Para producción, utilizar el
 vigente y distinguir resultados asistidos y autónomos. Los problemas
 generales de pipeline se trasladan a AI Engineering.
 
+El [piloto 006](../phase4-visual-binding-006.md) introduce animatics privados
+silenciosos de ambos brazos existentes con assets locales verificados. No
+sustituyen el corte aprobado 004, ni autorizan voz ni publicación. Evaluar
+puesta en escena, legibilidad, continuidad y comprensión antes de aprobarlos.
+
 ## Prompt para un chat nuevo
 Continuamos ContentFlow — Wait Why. Lee docs/workstreams/README.md,
 STATUS.md y wait-why.md y la guía de canal en channels/wait-why.md. Consulta

@@ -25,6 +25,14 @@ const wordTimingSchema = z.object({
   end: z.number().gt(0),
 }).refine((mark) => mark.end > mark.start, 'Word timing interval must be positive');
 
+const visualTemplate = z.enum(['phone', 'products', 'receipts', 'conversation', 'calendar', 'ledger', 'reaction', 'payoff']);
+const graphicSchema = z.object({
+  kind: z.enum(['phone', 'receipts', 'calendar', 'ledger']),
+  x: unit, y: unit, width: size, height: size,
+  count: z.number().int().min(1).max(3).default(1),
+  labels: z.array(z.object({label: z.string().min(1).max(28), value: z.string().min(1).max(18)})).max(3).default([]),
+}).refine((g) => g.x + g.width <= 1 + 1e-9 && g.y + g.height <= 1 + 1e-9, 'Graphic must fit in frame');
+
 export const sceneSchema = z.object({
   title: z.string().trim().min(1),
   body: z.string().trim().min(1),
@@ -37,8 +45,10 @@ export const sceneSchema = z.object({
   captionWords: z.union([z.literal(1), z.literal(2)]).optional(),
   captionY: unit.optional(),
   wordTimings: z.array(wordTimingSchema).optional(),
+  visualTemplate: visualTemplate.optional(),
+  graphic: graphicSchema.optional(),
 }).superRefine((scene, ctx) => {
-  if ([scene.layers, scene.captionWords, scene.captionY, scene.wordTimings].some((value) => value !== undefined) && scene.layout !== 'story') {
+  if ([scene.layers, scene.captionWords, scene.captionY, scene.wordTimings, scene.visualTemplate, scene.graphic].some((value) => value !== undefined) && scene.layout !== 'story') {
     ctx.addIssue({code: 'custom', message: 'Story layout is required for story layer and caption options'});
   }
   if (scene.wordTimings) {

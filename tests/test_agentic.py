@@ -89,6 +89,29 @@ class GraphTests(unittest.TestCase):
     def generate(self, job, provider, **kwargs):
         return create_agentic_plan(ROOT, job, BRIEF, CHANNEL, self.config(**kwargs), provider)
 
+    def test_structured_wait_why_visual_contract_passes_template_ids(self):
+        class GroundableProvider(FakeProvider):
+            def complete(self, role, prompt, payload, schema):
+                if role=="visual" and schema.get("title")=="GroundableVisualPlanDraft":
+                    self.roles.append(role)
+                    self.last_visual_payload=payload
+                    self.assert_template_prompt = "local capabilities" in prompt
+                    return Reply(json.dumps({"scenes":[{"beatId":b["beatId"],"title":"Phone",
+                         "body":"Notification","durationSeconds":10,"accent":"#123456",
+                         "visualTemplate":"phone"} for b in payload["beats"]]}),100,50)
+                return super().complete(role,prompt,payload,schema)
+        channel=load_channel(ROOT,"wait-why")
+        brief=resolve_brief({"topic":"Fictional story","objective":"Explain"},channel)
+        provider=GroundableProvider()
+        with tempfile.TemporaryDirectory() as tmp:
+            job=Path(tmp)
+            plan=create_agentic_plan(ROOT,job,brief,channel,self.config(structured_visuals=True),provider)
+            self.assertTrue(provider.assert_template_prompt)
+            self.assertEqual(plan.scenes[0].visualTemplate,"phone")
+            self.assertFalse(plan.asset_references())
+            bundle=json.loads((job/"workflow.json").read_text(encoding="utf-8"))
+            self.assertEqual(bundle["plan_contract"],"visual-beats-v3")
+
     def test_graph_happy_path_with_deterministic_ranking(self):
         with tempfile.TemporaryDirectory() as tmp:
             job = Path(tmp)

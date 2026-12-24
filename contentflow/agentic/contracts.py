@@ -22,6 +22,7 @@ class WorkflowConfig(Contract):
     max_visual_revisions: int = Field(default=1, ge=0, le=3)
     pass_threshold: int = Field(default=80, ge=1, le=100)
     execution_policy: ExecutionPolicy | None = None
+    structured_visuals: bool = False
 
     @model_validator(mode="after")
     def check_policy(self):
