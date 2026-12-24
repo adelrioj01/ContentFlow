@@ -16,6 +16,6 @@ The operator explicitly approved the revised English narration for private visua
 
 ## Gates
 
-Script: approved explicitly. Visual cut: rendered, technical check passed, awaiting explicit human approval. Voice: not yet generated for this pilot. Final synchronized video: pending. No publication.
+Script: approved explicitly. Visual cut: rendered, technical check passed, subsequently approved explicitly. Voice and final synchronized private video completed in [final pilot report](phase4-final-pilot-004.md). No publication.
 
-The experiment still lacks a controlled independent A/B quality result, autonomous visual asset binding and render on both arms, cost and latency end-to-end including TTS, role-based model routing, cache and monetary budget enforcement. The historical paired-run measurements and estimated cumulative USD 0.23399475 remain unmodified. Keep video and local episode assets out of Git.
+The experiment still lacks a controlled independent A/B quality result, autonomous visual asset binding and render on both arms, complete provider billing and end-to-end cost/latency across both autonomous arms, role-based model routing, cache and monetary budget enforcement. The historical paired-run measurements and estimated cumulative USD 0.23399475 remain unmodified. Keep video and local episode assets out of Git.

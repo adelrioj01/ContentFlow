@@ -16,8 +16,9 @@ usar la voz configurada, no sustituirla ni publicarla automáticamente.
 
 ## Prioridad actual
 El guion revisado de las cuotas se aprobó y el corte visual 004 asistido
-está renderizado. Pendiente de aprobación visual antes de generar la voz.
-Ver [informe](../phase4-visual-pilot-004.md). Para producción, utilizar el flujo
+se aprobó. Locución y vídeo final privado renderizados y verificados
+  técnicamente; pendiente de revisión editorial y sin publicación.
+Ver [informe final](../phase4-final-pilot-004.md). Para producción, utilizar el flujo
 vigente y distinguir resultados asistidos y autónomos. Los problemas
 generales de pipeline se trasladan a AI Engineering.
 

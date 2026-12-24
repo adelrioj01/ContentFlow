@@ -17,7 +17,8 @@
   benchmark A/B, evaluaciones offline y observabilidad; implementadas.
 - Fase 4: en curso. OpenAI y ElevenLabs responden desde la ejecución local
   autorizada; presencia y autenticación de metadatos comprobadas. La
-  generación de voz de esta fase y su render completo siguen sin validar.
+  generación de voz y el render completo se validaron en piloto asistido 004;
+  no en el camino autónomo.
 - 82 tests offline superados después del último cambio de visual beats y
   recuperación. El uso de clientes simulados no constituye prueba de calidad.
 - Tres pilotos reales emparejados y una recuperación visual separada:
@@ -31,19 +32,19 @@
   Candidato local separado en out/human-review/pilot-003-visual-recovery;
   preservado como evidencia de recuperación. No presentar resultado como éxito autónomo.
 - Piloto 004 asistido: guion revisado aprobado, corte visual silencioso de 60 s
-  renderizado y decodificado correctamente; pendiente de aprobación visual.
+  renderizado, decodificado y aprobado; locución ElevenLabs directa y vídeo
+  final privado de 59.1 s verificados técnicamente. Ver [informe final](../phase4-final-pilot-004.md).
   Ver [informe](../phase4-visual-pilot-004.md).
 - Fases 5–9: MCP, RAG, cloud, productización y portfolio pendiente de desarrollo
   progresivo; no contratar infraestructura antes de la validación real.
 
 ## Siguiente decisión
 
-Obtener aprobación del corte visual 004 antes de sintetizar voz. Después
-sincronizar y validar el vídeo final privado, sin publicación.
-Mantener el benchmark original inalterado; distinguir el resultado
-humano asistido del resultado autónomo. Medir coste/latencia completos,
-calidad e intervenciones. Probar model routing y optimización con una
-comparación controlada.
+Revisión editorial del vídeo final privado 004; no publicar. Mantener el
+benchmark original inalterado; distinguir el resultado humano asistido
+del resultado autónomo. Resolver el enlace de recursos visuales y realizar
+una comparación ciega de calidad, coste/latencia e intervenciones de ambas
+ramas. Implementar y probar model routing, cache y presupuestos monetarios.
 
 ## Canales
 
@@ -63,3 +64,4 @@ comparación controlada.
 | 2026-12-24 | Todas | Organización en seis líneas con un único repo y estado compartido | Leer el contexto de la línea antes de comenzar |
 
 | 2026-12-24 | Wait Why | Guion aprobado; corte visual 004 renderizado | Aprobación visual antes de voz |
+| 2026-12-24 | Wait Why | Voz API y render final privado verificados | Revisión editorial; no publicar |

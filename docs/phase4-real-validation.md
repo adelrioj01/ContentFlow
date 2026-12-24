@@ -86,4 +86,6 @@ twice. Next decision is human review rather than more autonomous retries.
 
 [Human-assisted visual pilot 004](phase4-visual-pilot-004.md): approved
 revised script and actual 60-second silent visual export, technically valid.
-Visual approval and aligned narration remain pending; not autonomous success.
+Visual approval was then obtained. [Final private pilot 004](phase4-final-pilot-004.md)
+records successful direct ElevenLabs synthesis, word alignment and technically
+validated final A/V render. This is assisted production, not autonomous success.
