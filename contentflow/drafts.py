@@ -1,6 +1,8 @@
 """Model-facing creative draft; renderer settings are assigned by application code."""
 from __future__ import annotations
 
+import math
+
 from pydantic import Field
 
 from .models import Brief, Color, Contract, NonEmpty, VideoPlan
@@ -30,6 +32,15 @@ configures the renderer. Preserve the brief and spoken content. For a visual
 planner, captions concatenated with spaces must reproduce the approved
 narration exactly, and the headline must match.
 """
+
+
+def pacing_target(brief: Brief) -> dict:
+    """Concrete guidance, not a measured audio-duration or structural gate."""
+    seconds = brief.target_duration_seconds
+    return {"target_seconds": seconds, "target_spoken_words": round(seconds * 145 / 60),
+            "minimum_spoken_words": math.ceil(seconds * 125 / 60),
+            "maximum_spoken_words": math.floor(seconds * 170 / 60),
+            "note": "Count only spoken captions or narration, not visual instructions. Avoid padding."}
 
 
 def assemble_draft(draft: CreativePlanDraft, brief: Brief, channel_id: str | None) -> VideoPlan:
@@ -93,8 +104,8 @@ def narration_beats(narration: str, max_words: int = 26) -> list[dict]:
 
 
 def assemble_visual(draft: VisualPlanDraft, brief: Brief, channel_id: str | None,
-                    headline: str, narration: str, call_to_action: str) -> VideoPlan:
-    beats = narration_beats(narration)
+                    headline: str, narration: str, call_to_action: str, *, max_words: int = 26) -> VideoPlan:
+    beats = narration_beats(narration, max_words)
     if [scene.beatId for scene in draft.scenes] != [beat["beatId"] for beat in beats]:
         raise ValueError("Visual draft must include each beat exactly once and in order.")
     scenes = [CreativeSceneDraft.model_validate(

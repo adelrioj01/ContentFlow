@@ -10,6 +10,7 @@ from pathlib import Path
 
 from ..agentic.contracts import WorkflowConfig
 from ..agentic.providers import Ledger, OpenAIProvider
+from ..agentic.policy import ExecutionPolicy, ModelRate
 from ..agentic.workflow import PlanningRejected, create_agentic_plan
 from ..channels import load_channel, resolve_brief
 from ..planner import create_plan
@@ -45,7 +46,7 @@ def run_arm(root, output, case, arm, channel, brief, config, mode, rubric, rate,
         with trace.span("planning"):
             if arm == "baseline":
                 plan = create_plan(brief, root / "prompts/v1/plan.md", config.model, channel=channel,
-                                   job=job, provider=provider, max_output_tokens=config.max_output_tokens)
+                                   job=job, provider=provider, max_output_tokens=config.max_output_tokens, execution_policy=config.execution_policy)
             else:
                 plan = create_agentic_plan(root, job, brief, channel, config, provider)
         write_json(job / "plan.json", plan.model_dump(exclude_none=True))
@@ -132,7 +133,8 @@ def render_report(summary):
 
 def run_benchmark(root: Path, dataset: Path, output: Path, *, mode: str, split: str = "dev",
                   limit: int | None = None, model: str = "fixture", judge_model: str | None = None,
-                  seed: int = 42, rate: RateCard | None = None, provider_factory=None, judge_factory=None):
+                  seed: int = 42, rate: RateCard | None = None, provider_factory=None, judge_factory=None,
+                  max_arm_usd: float | None = None):
     if mode not in {"live", "simulated"}:
         raise ValueError("Invalid benchmark mode.")
     if limit is not None and not 1 <= limit <= 100:
@@ -142,7 +144,14 @@ def run_benchmark(root: Path, dataset: Path, output: Path, *, mode: str, split: 
     if mode == "simulated" and judge_model:
         raise ValueError("Do not judge synthetic fixtures as generated model outputs.")
     cases = load_cases(dataset, split, limit)
-    config = WorkflowConfig(model=model, web_research=False)
+    if max_arm_usd is not None and (mode != "live" or not rate or rate.model != model or judge_model):
+        raise ValueError("An arm USD guard requires live fixed-model matching rates and no separately billed judge.")
+    policy = None
+    if mode == "live" and rate and rate.model == model:
+        policy = ExecutionPolicy(rates={model: ModelRate(input_per_million=rate.input_per_million,
+                                 output_per_million=rate.output_per_million, price_as_of=rate.price_as_of)},
+                                 max_estimated_usd=max_arm_usd)
+    config = WorkflowConfig(model=model, web_research=False, execution_policy=policy)
     rubric = json.loads((root / "config/eval-rubric.v1.json").read_text(encoding="utf-8"))
     output.mkdir(parents=True, exist_ok=False)
     write_json(output / "experiment.json", {"mode": mode, "model": model, "judge_model": judge_model,

@@ -3,9 +3,10 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import Field, StringConstraints
+from pydantic import Field, StringConstraints, model_validator
 
 from ..models import Contract, NonEmpty
+from .policy import ExecutionPolicy
 
 Score = Annotated[int, Field(ge=0, le=100)]
 IdeaId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=64)]
@@ -20,6 +21,16 @@ class WorkflowConfig(Contract):
     max_script_revisions: int = Field(default=1, ge=0, le=3)
     max_visual_revisions: int = Field(default=1, ge=0, le=3)
     pass_threshold: int = Field(default=80, ge=1, le=100)
+    execution_policy: ExecutionPolicy | None = None
+
+    @model_validator(mode="after")
+    def check_policy(self):
+        if self.execution_policy:
+            self.execution_policy.validate_for(self.model, self.web_research)
+        return self
+
+    def model_for(self, role: str) -> str:
+        return self.execution_policy.model_for(role, self.model) if self.execution_policy else self.model
 
 
 class Idea(Contract):

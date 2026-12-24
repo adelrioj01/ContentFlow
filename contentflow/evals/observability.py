@@ -18,10 +18,11 @@ def job_metadata(job: Path) -> dict:
     for row in read_trace(job / "trace.jsonl"):
         if row.get("stage") in ALLOWED_STAGES:
             stages.append({key: row.get(key) for key in ("stage", "status", "elapsed_ms")})
-    calls = [{key: row.get(key) for key in ("role", "status", "elapsed_ms", "input_tokens", "output_tokens", "tool_calls")}
+    calls = [{key: row.get(key) for key in ("role", "status", "elapsed_ms", "input_tokens", "output_tokens", "tool_calls", "model", "estimated_usd", "reserved_usd")}
              for row in usage.get("calls", []) if row.get("role") in ALLOWED_ROLES]
     return {"stages": stages, "calls": calls, "attempted_requests": usage.get("attempted_requests"),
-            "complete_usage": usage.get("complete_usage", False)}
+            "complete_usage": usage.get("complete_usage", False), "cache_hits": usage.get("cache_hits", 0),
+            "estimated_cost_usd": usage.get("estimated_cost_usd")}
 
 
 def export_langfuse(job: Path, client=None) -> dict:

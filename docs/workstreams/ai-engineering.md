@@ -12,10 +12,11 @@ se justifiquen. Pruebas y documentación en cada cambio. Mantener compatibilidad
 con los canales y el flujo asistido existente.
 
 ## Prioridad actual
-Completar fase 4: recuperar el candidato visual mediante revisión humana,
-validar render real, comparar calidad/coste/latencia/intervención y documentar
-qué sigue pendiente. No rebajar umbrales ni gastar en reintentos sin diagnóstico.
-No avanzar a infraestructura cloud antes de validar vídeo real.
+Piloto asistido 004 validado con voz y render real; [piloto 005](../phase4-cost-routing-005.md)
+incorpora costes por rol, presupuesto estimado, cache y routing rank experimental.
+El A/B fijo sigue bloqueado en visual; no rebajar umbrales ni gastar en más
+reintentos hasta vincular recursos visuales estructurados y evaluar ambos
+brazos con el mismo inventario/renderer. No avanzar a cloud todavía.
 
 ## Entregables
 Código, tests, trazas, reportes experimentales, decisiones arquitectónicas.

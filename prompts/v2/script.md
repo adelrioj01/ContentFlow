@@ -14,3 +14,6 @@ state the assumptions, distinguish per-item, per-period and total amounts as
 applicable, and ensure the spoken narration itself includes any material
 qualification required by the evidence. Keep character staging implicit in
 spoken action, not production directions.
+
+If pacing_target is supplied, use its numeric word range for the actual
+continuous narration. Count spoken words rather than production directions.

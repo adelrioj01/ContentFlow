@@ -31,6 +31,7 @@ def main():
     run.add_argument("--model")
     run.add_argument("--judge-model", help="Optional paid blind paired judge; live only")
     run.add_argument("--rate-card", type=Path, help="Optional user-supplied USD rates")
+    run.add_argument("--max-arm-usd", type=float, help="Estimated USD guard per arm; live matching rate card, no judge")
     run.add_argument("--seed", type=int, default=42)
     run.add_argument("--output", type=Path)
     media = sub.add_parser("inspect-media", help="Inspect actual MP4 and flag signal anomalies")
@@ -62,13 +63,15 @@ def main():
                 parser.error("--limit must be 1–100")
             if args.live and (args.limit is None or args.limit > 40):
                 parser.error("--live requires explicit --limit (1–40)")
+            if args.max_arm_usd is not None and (not args.live or not args.rate_card or args.judge_model or not 0 < args.max_arm_usd < float("inf")):
+                parser.error("--max-arm-usd requires a positive finite amount, --live, --rate-card and no judge")
             if args.judge_model and not args.live:
                 parser.error("--judge-model requires --live")
             cases = load_cases(args.dataset, args.split, args.limit)
             if args.dry_run:
                 print(json.dumps({"cases": len(cases), "paired_runs": 2*len(cases),
                                   "maximum_model_requests": len(cases)*(2+13+(2 if args.judge_model else 0)),
-                                  "mode": "live" if args.live else "simulated", "executed": False}, indent=2))
+                                  "mode": "live" if args.live else "simulated", "max_arm_usd": args.max_arm_usd, "executed": False}, indent=2))
                 return 0
             model = args.model or os.getenv("CONTENTFLOW_MODEL")
             if args.live and (not model or not os.getenv("OPENAI_API_KEY")):
@@ -77,7 +80,7 @@ def main():
             rate = RateCard.model_validate_json(args.rate_card.read_text(encoding="utf-8")) if args.rate_card else None
             summary = run_benchmark(ROOT, args.dataset, output, mode="live" if args.live else "simulated",
                                     split=args.split, limit=args.limit, model=model if args.live else "fixture",
-                                    judge_model=args.judge_model, rate=rate, seed=args.seed)
+                                    judge_model=args.judge_model, rate=rate, seed=args.seed, max_arm_usd=args.max_arm_usd)
             print(json.dumps(summary, indent=2))
             print(f"Report: {output / 'report.md'}")
         elif args.command == "inspect-media":

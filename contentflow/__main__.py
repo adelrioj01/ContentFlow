@@ -38,6 +38,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--voice-provider", choices=["elevenlabs", "edge", "existing", "none"], default="elevenlabs")
     p.add_argument("--voice-id", help="Provider voice override; defaults to environment configuration")
     p.add_argument("--model", help="LLM model override")
+    p.add_argument("--execution-policy", type=Path, help="Optional job-local model routing, rate and estimated USD budget JSON")
     p.add_argument("--env-file", type=Path, action="append", default=[], help="Explicit literal local configuration file (repeatable)")
     p.add_argument("--dry-run", action="store_true", help="Validate inputs without API calls or rendering")
     p.add_argument("--workflow", choices=["baseline", "agentic"], default="baseline",
@@ -88,6 +89,8 @@ def resume_job(args: argparse.Namespace, root: Path) -> Path:
 
 def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
     if args.resume_job:
+        if args.execution_policy:
+            raise SetupError("Resume uses the saved workflow policy; do not override it.")
         return resume_job(args, root)
     if args.workflow == "agentic" and not args.brief:
         raise SetupError("Agentic planning starts from --brief; render existing output with --plan.")
@@ -96,6 +99,13 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
     if args.plan_only and args.prepare_only:
         raise SetupError("Choose --plan-only or --prepare-only, not both.")
     workflow_config = None
+    policy = None
+    if args.execution_policy:
+        if not args.brief:
+            raise SetupError("--execution-policy requires --brief.")
+        from .agentic.policy import ExecutionPolicy
+        policy = ExecutionPolicy.model_validate_json(args.execution_policy.read_text(encoding="utf-8-sig"))
+        policy.validate_for(args.model or os.getenv("CONTENTFLOW_MODEL") or "dry-run", args.web_research)
     if args.workflow == "agentic":
         from .agentic.contracts import WorkflowConfig
         configured_model = args.model or os.getenv("CONTENTFLOW_MODEL")
@@ -104,7 +114,7 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
         workflow_config = WorkflowConfig(model=configured_model or "dry-run", web_research=args.web_research,
                                          max_calls=args.max_calls, max_output_tokens=args.max_output_tokens,
                                          max_script_revisions=args.max_script_revisions,
-                                         max_visual_revisions=args.max_visual_revisions)
+                                         max_visual_revisions=args.max_visual_revisions, execution_policy=policy)
     technical_review = bool(workflow_config or args.technical_review)
     source = args.brief or args.plan
     raw = source.read_text(encoding="utf-8")
@@ -177,7 +187,7 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
                     plan = create_agentic_plan(root, job, brief, channel, workflow_config)
                 else:
                     plan = create_plan(brief, root / "prompts" / "v1" / "plan.md", args.model,
-                                       channel=channel, job=job, max_output_tokens=args.max_output_tokens)
+                                       channel=channel, job=job, max_output_tokens=args.max_output_tokens, execution_policy=policy)
         assert plan is not None
         check_assets(plan, public, args.voice_provider == "existing")
         write_json(job / "plan.json", plan.model_dump(exclude_none=True))

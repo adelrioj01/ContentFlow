@@ -6,11 +6,12 @@ import os
 import sqlite3
 from contextlib import closing
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, asdict
 from pathlib import Path
 from typing import Any
 
 from .contracts import WorkflowConfig
+from .policy import ExecutionPolicy, canonical_request, conservative_input_estimate, request_key
 from ..drafts import strict_draft_format
 
 
@@ -57,10 +58,22 @@ class OpenAIProvider:
                 raise TransientProviderError("Transient provider status.") from exc
             raise
 
+    def request_spec(self, role: str, *args):
+        model = self.config.model_for(role)
+        policy = self.config.execution_policy
+        rate = policy.rates.get(model) if policy else None
+        if role == "web_research":
+            return {"model": model, "rate": None, "reservation": None, "cache_key": None}
+        _, prompt, payload, schema = args
+        raw = canonical_request(model, role, prompt, payload, schema, self.config.max_output_tokens)
+        return {"model": model, "rate": rate,
+                "reservation": rate.cost(conservative_input_estimate(raw), self.config.max_output_tokens) if rate else None,
+                "cache_key": request_key(raw) if policy and policy.cache_responses else None}
+
     def complete(self, role: str, prompt: str, payload: dict, schema: dict) -> Reply:
         result = self._invoke(
             self.client.chat.completions.create,
-            model=self.config.model,
+            model=self.config.model_for(role),
             messages=[{"role": "system", "content": prompt},
                       {"role": "user", "content": json.dumps({"input": payload, "schema": schema}, ensure_ascii=False)}],
             response_format=(strict_draft_format(schema, "script_assessment") if schema.get("title") == "ScriptAssessment"
@@ -76,7 +89,7 @@ class OpenAIProvider:
     def search(self, topic: str, objective: str) -> Reply:
         result = self._invoke(
             self.client.responses.create,
-            model=self.config.model,
+            model=self.config.model_for("web_research"),
             tools=[{"type": "web_search"}],
             tool_choice={"type": "web_search"},
             max_tool_calls=3,
@@ -104,49 +117,100 @@ class OpenAIProvider:
 
 
 class Ledger:
-    """Reserve each attempted request before sending it, including failed attempts."""
-
-    def __init__(self, path: Path, limit: int):
-        self.path, self.limit = path, limit
+    """Persist paid attempts and reservations across restarts. Cache is opt-in and job-local."""
+    def __init__(self, path: Path, limit: int, policy: ExecutionPolicy | None = None):
+        self.path, self.limit, self.policy = path, limit, policy
         with closing(sqlite3.connect(path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS calls (
                 id INTEGER PRIMARY KEY, role TEXT NOT NULL, status TEXT NOT NULL,
                 input_tokens INTEGER, output_tokens INTEGER, tool_calls INTEGER,
                 elapsed_ms INTEGER, error_type TEXT)""")
+            columns = {r[1] for r in db.execute("PRAGMA table_info(calls)")}
+            for name, kind in (("model","TEXT"),("reserved_usd","REAL"),("estimated_usd","REAL")):
+                if name not in columns:
+                    db.execute(f"ALTER TABLE calls ADD COLUMN {name} {kind}")
+            if policy and policy.cache_responses:
+                db.execute("CREATE TABLE IF NOT EXISTS response_cache (cache_key TEXT PRIMARY KEY, reply TEXT NOT NULL)")
 
-    def reserve(self, role: str) -> int:
+    def reserve(self, role: str, spec: dict | None = None) -> int:
+        spec = spec or {}
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            count = db.execute("SELECT COUNT(*) FROM calls").fetchone()[0]
+            count = db.execute("SELECT COUNT(*) FROM calls WHERE status != 'cached'").fetchone()[0]
             if count >= self.limit:
                 raise BudgetExceeded("Maximum model requests reached; no further calls made.")
-            return db.execute("INSERT INTO calls(role,status) VALUES (?,?)", (role, "started")).lastrowid
+            cap = self.policy.max_estimated_usd if self.policy else None
+            if cap is not None:
+                rows = db.execute("SELECT COALESCE(estimated_usd,reserved_usd) FROM calls WHERE status != 'cached'").fetchall()
+                reserved = spec.get("reservation")
+                if reserved is None or any(row[0] is None for row in rows):
+                    raise BudgetExceeded("Estimated cost unknown; no further calls made under the USD guard.")
+                if sum(row[0] for row in rows) + reserved > cap:
+                    raise BudgetExceeded("Estimated USD budget reached; no further calls made.")
+            return db.execute("INSERT INTO calls(role,status,model,reserved_usd) VALUES (?,?,?,?)",
+                              (role, "started", spec.get("model"), spec.get("reservation"))).lastrowid
 
-    def finish(self, call_id: int, elapsed: int, reply: Reply | None = None, error: Exception | None = None):
+    def finish(self, call_id: int, elapsed: int, reply: Reply | None = None, error: Exception | None = None, spec: dict | None = None, cache_validate=None):
+        spec = spec or {}
+        rate = spec.get("rate")
+        cost = rate.cost(reply.input_tokens, reply.output_tokens) if rate and reply and reply.input_tokens is not None and reply.output_tokens is not None else None
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("""UPDATE calls SET status=?, input_tokens=?, output_tokens=?, tool_calls=?,
-                          elapsed_ms=?, error_type=? WHERE id=?""",
+                          elapsed_ms=?, error_type=?, estimated_usd=? WHERE id=?""",
                        ("success" if error is None else "failed",
                         reply.input_tokens if reply else None, reply.output_tokens if reply else None,
-                        reply.tool_calls if reply else None, elapsed, type(error).__name__ if error else None, call_id))
+                        reply.tool_calls if reply else None, elapsed, type(error).__name__ if error else None, cost, call_id))
+            cache_key = spec.get("cache_key") if self.policy and self.policy.cache_responses else None
+            if cache_key and reply and error is None:
+                # A non-JSON response must never be replayed. Contract validation
+                # is still performed by every caller, also on cache hits.
+                try:
+                    valid = isinstance(json.loads(reply.content), dict)
+                    if valid and cache_validate is not None:
+                        cache_validate(reply)
+                except (ValueError, TypeError):
+                    valid = False
+                if valid:
+                    db.execute("INSERT OR REPLACE INTO response_cache VALUES (?,?)",
+                               (cache_key, json.dumps(asdict(reply), ensure_ascii=False)))
+
+    def cached(self, role: str, spec: dict):
+        key = spec.get("cache_key") if self.policy and self.policy.cache_responses else None
+        if not key:
+            return None
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT reply FROM response_cache WHERE cache_key=?", (key,)).fetchone()
+            if row:
+                reply = Reply(**json.loads(row[0]))
+                db.execute("INSERT INTO calls(role,status,model,input_tokens,output_tokens,tool_calls,elapsed_ms,estimated_usd) VALUES (?,?,?,?,?,?,?,?)",
+                           (role, "cached", spec.get("model"), 0, 0, 0, 0, 0.0))
+                return Reply(reply.content, 0, 0, reply.sources, 0)
+        return None
 
     def rows(self) -> list[dict]:
-        with closing(sqlite3.connect(self.path)) as db, db:
+        with closing(sqlite3.connect(self.path)) as db:
             db.row_factory = sqlite3.Row
             return [dict(row) for row in db.execute("SELECT * FROM calls ORDER BY id")]
 
-    def request(self, role: str, fn, *args, **kwargs):
+    def request(self, role: str, fn, *args, cache_validate=None, **kwargs):
+        provider = getattr(fn, "__self__", None)
+        spec = provider.request_spec(role, *args) if hasattr(provider, "request_spec") else {}
+        hit = self.cached(role, spec)
+        if hit is not None:
+            return hit
         for attempt in range(2):
-            call_id = self.reserve(role)
+            call_id = self.reserve(role, spec)
             start = time.monotonic()
             try:
                 reply = fn(*args, **kwargs)
             except Exception as exc:
-                self.finish(call_id, round((time.monotonic() - start) * 1000), error=exc)
+                self.finish(call_id, round((time.monotonic() - start) * 1000), error=exc, spec=spec)
                 if isinstance(exc, TransientProviderError) and attempt == 0:
                     time.sleep(1)
                     continue
                 raise
-            self.finish(call_id, round((time.monotonic() - start) * 1000), reply=reply)
+            self.finish(call_id, round((time.monotonic() - start) * 1000), reply=reply, spec=spec, cache_validate=cache_validate)
             return reply
         raise AssertionError("unreachable")

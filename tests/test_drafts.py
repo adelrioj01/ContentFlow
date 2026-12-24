@@ -1,6 +1,6 @@
 import unittest
 
-from contentflow.drafts import CreativePlanDraft, VisualPlanDraft, assemble_visual, narration_beats, strict_draft_format
+from contentflow.drafts import CreativePlanDraft, VisualPlanDraft, assemble_visual, narration_beats, strict_draft_format, pacing_target
 from contentflow.channels import load_channel, resolve_brief
 from pathlib import Path
 from contentflow.agentic.contracts import ScriptAssessment
@@ -40,3 +40,18 @@ class DraftContractTests(unittest.TestCase):
         data["scenes"][1]["beatId"] = 1
         with self.assertRaises(ValueError):
             assemble_visual(VisualPlanDraft.model_validate(data), brief, "wait-why", "Headline", narration, "Follow")
+
+    def test_shorter_beats_preserve_words_and_target(self):
+        narration = " ".join(f"word{i}" for i in range(139))
+        beats = narration_beats(narration, 16)
+        self.assertEqual(len(beats), 9)
+        self.assertEqual(" ".join(b["spoken"] for b in beats), narration)
+        channel = load_channel(Path(__file__).resolve().parents[1], "wait-why")
+        brief = resolve_brief({"topic":"Story","objective":"Explain"}, channel)
+        pacing = pacing_target(brief)
+        self.assertEqual(pacing["target_spoken_words"], 157)
+        self.assertEqual(pacing["minimum_spoken_words"], 136)
+        draft = VisualPlanDraft.model_validate({"scenes":[{"beatId":b["beatId"],"title":"Beat","body":"Action","accent":"#123456","durationSeconds":7} for b in beats]})
+        plan=assemble_visual(draft,brief,"wait-why","Headline",narration,"Follow",max_words=16)
+        self.assertEqual(plan.narration,narration)
+        self.assertEqual(len(plan.scenes),9)

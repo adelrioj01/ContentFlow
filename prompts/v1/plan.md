@@ -19,3 +19,8 @@ Include enough actual spoken words for the target duration at natural speaking
 speed (roughly 130-170 words/minute unless the brief or editorial guide requires
 otherwise). Planned caption text must carry the complete substantive narration,
 not merely a short label per scene. Visual directions are not spoken duration.
+
+Use the supplied pacing_target as a numerical check: aim for target_spoken_words
+across all captions, within minimum_spoken_words and maximum_spoken_words,
+without padding. Count only the spoken caption words, never the scene body.
+Make each caption a complete spoken thought, not a graphic label.

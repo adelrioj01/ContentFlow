@@ -19,11 +19,11 @@
   autorizada; presencia y autenticación de metadatos comprobadas. La
   generación de voz y el render completo se validaron en piloto asistido 004;
   no en el camino autónomo.
-- 82 tests offline superados después del último cambio de visual beats y
+- 92 tests offline superados después del último cambio de visual beats y
   recuperación. El uso de clientes simulados no constituye prueba de calidad.
 - Tres pilotos reales emparejados y una recuperación visual separada:
   ver [documentación de fase 4](../phase4-real-validation.md).
-  Coste estimado acumulado USD 0.23399475 (tarifa de lista, no factura).
+  Coste estimado de los tres primeros pilotos USD 0.23399475 (tarifa de lista, no factura).
   Tercer piloto: baseline válido estructuralmente pero guion de 47 palabras
   para 65 s; guion multiagente 88/100, visual rechazado.
   Recuperación visual: ambas estructuras válidas, 78/100 en ambas críticas.
@@ -40,11 +40,12 @@
 
 ## Siguiente decisión
 
-Revisión editorial del vídeo final privado 004; no publicar. Mantener el
-benchmark original inalterado; distinguir el resultado humano asistido
-del resultado autónomo. Resolver el enlace de recursos visuales y realizar
-una comparación ciega de calidad, coste/latencia e intervenciones de ambas
-ramas. Implementar y probar model routing, cache y presupuestos monetarios.
+No repetir el A/B pagado sin cambio sustantivo. Implementar vinculación
+estructurada de recursos visuales y preflight de composición/render.
+Preservar la evidencia negativa; validar ambos brazos y obtener revisión
+independiente con el mismo inventario/renderer. Probar routing en una muestra
+mayor de ranking antes de activar la configuración experimental; caché apagada
+en comparaciones. Revisar cargo ElevenLabs. Mantener el vídeo privado.
 
 ## Canales
 
@@ -65,3 +66,4 @@ ramas. Implementar y probar model routing, cache y presupuestos monetarios.
 
 | 2026-12-24 | Wait Why | Guion aprobado; corte visual 004 renderizado | Aprobación visual antes de voz |
 | 2026-12-24 | Wait Why | Voz API y render final privado verificados | Revisión editorial; no publicar |
+| 2026-12-24 | AI Engineering | Presupuesto estimado, cache, A/B 005 y replay rank real | Asset binding y evaluación controlada |

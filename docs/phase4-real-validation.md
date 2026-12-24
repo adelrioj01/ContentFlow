@@ -89,3 +89,9 @@ revised script and actual 60-second silent visual export, technically valid.
 Visual approval was then obtained. [Final private pilot 004](phase4-final-pilot-004.md)
 records successful direct ElevenLabs synthesis, word alignment and technically
 validated final A/V render. This is assisted production, not autonomous success.
+
+[Cost governance and routing pilot 005](phase4-cost-routing-005.md):
+optional persisted estimated USD guard, per-role cost, opt-in job-local cache,
+shorter visual beats, a fixed-model real A/B and a real isolated rank replay.
+The full agentic visual gate remains blocked; routing rank only matched the
+selected idea but did not validate full-pipeline equivalence.

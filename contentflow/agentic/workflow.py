@@ -11,7 +11,7 @@ from pydantic import ValidationError
 
 from ..channels import ChannelContext
 from ..models import Brief, VideoPlan
-from ..drafts import CreativePlanDraft, VisualPlanDraft, VISUAL_BEAT_INSTRUCTIONS, assemble_draft, assemble_visual, narration_beats
+from ..drafts import CreativePlanDraft, VisualPlanDraft, VISUAL_BEAT_INSTRUCTIONS, assemble_draft, assemble_visual, narration_beats, pacing_target
 from ..telemetry import usage_summary
 from .contracts import Ideas, Rankings, Review, Script, ScriptAssessment, WorkflowConfig
 from .providers import BudgetExceeded, Ledger, OpenAIProvider
@@ -64,7 +64,7 @@ def build_bundle(root: Path, brief: Brief, channel: ChannelContext | None, confi
             prompt += "\n" + VISUAL_BEAT_INSTRUCTIONS
         prompts[role] = prompt
     return {"config": config.model_dump(), "brief": brief.model_dump(), "prompts": prompts,
-            "channel_id": channel.profile.channel_id if channel else None, "plan_contract": "visual-beats-v1", "script_review_contract": "criterion-v1"}
+            "channel_id": channel.profile.channel_id if channel else None, "plan_contract": "visual-beats-v2" if channel and channel.profile.channel_id == "wait-why" else "visual-beats-v1", "script_review_contract": "criterion-v1", "pacing_target": pacing_target(brief)}
 
 
 def make_graph(bundle: dict, provider, ledger: Ledger, checkpointer):
@@ -74,7 +74,8 @@ def make_graph(bundle: dict, provider, ledger: Ledger, checkpointer):
 
     def complete(role, schema, payload):
         reply = ledger.request(role, provider.complete, role, prompts[role],
-                               {"brief": brief.model_dump(), **payload}, schema.model_json_schema())
+                               {"brief": brief.model_dump(), **payload}, schema.model_json_schema(),
+                               cache_validate=lambda reply: schema.model_validate_json(reply.content))
         return schema.model_validate_json(reply.content)
 
     def packet(state):
@@ -119,7 +120,8 @@ def make_graph(bundle: dict, provider, ledger: Ledger, checkpointer):
         history = state.get("script_history", [])
         try:
             draft = complete("script", Script, {"selected": state["selected"], **packet(state),
-                             "previous_script": state.get("script"), "previous_review": feedback[-1] if feedback else None})
+                             "previous_script": state.get("script"), "previous_review": feedback[-1] if feedback else None,
+                             **({"pacing_target": bundle["pacing_target"]} if "pacing_target" in bundle else {})})
             if any(not sources_valid(claim.source_ids, state) for claim in draft.claims):
                 raise ValueError("Unknown source ID in script.")
         except (ValidationError, ValueError):
@@ -168,11 +170,16 @@ def make_graph(bundle: dict, provider, ledger: Ledger, checkpointer):
         try:
             payload = {"approved_script": state["script"], "selected": state["selected"],
                        "previous_plan": state.get("visual"), "previous_review": feedback[-1] if feedback else state.get("prior_visual_review")}
-            if bundle.get("plan_contract") == "visual-beats-v1":
-                payload["beats"] = narration_beats(approved.narration)
+            if bundle.get("plan_contract") in {"visual-beats-v1", "visual-beats-v2"}:
+                max_words = 16 if bundle["plan_contract"] == "visual-beats-v2" else 26
+                payload["beats"] = narration_beats(approved.narration, max_words)
+                if max_words == 16:
+                    count = len(approved.narration.split())
+                    for beat in payload["beats"]:
+                        beat["suggested_seconds"] = round(brief.target_duration_seconds * len(beat["spoken"].split()) / count, 2)
                 draft = complete("visual", VisualPlanDraft, payload)
                 plan = assemble_visual(draft, brief, bundle.get("channel_id"),
-                                       approved.headline, approved.narration, approved.call_to_action)
+                                       approved.headline, approved.narration, approved.call_to_action, max_words=max_words)
             elif bundle.get("plan_contract") == "creative-draft-v1":
                 draft = complete("visual", CreativePlanDraft, payload)
                 plan = assemble_draft(draft, brief, bundle.get("channel_id"))
@@ -240,7 +247,7 @@ def execute(job: Path, bundle: dict, provider=None, *, resume: bool = False) -> 
     request_limit = bundle.get("request_limit", config.max_calls)
     if not isinstance(request_limit, int) or not 1 <= request_limit <= config.max_calls:
         raise ValueError("Invalid request limit.")
-    ledger = Ledger(job / "usage.sqlite", request_limit)
+    ledger = Ledger(job / "usage.sqlite", request_limit, config.execution_policy)
     provider = provider or OpenAIProvider(config)
     with SqliteSaver.from_conn_string(str(job / "checkpoints.sqlite")) as saver:
         graph = make_graph(bundle, provider, ledger, saver)
