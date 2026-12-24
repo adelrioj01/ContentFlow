@@ -35,3 +35,31 @@ Evaluate script quality, hook, coherence, visual storytelling, channel fit, grou
 - Compare routing strategies after the fixed-model pilot; no infrastructure/cloud changes yet.
 
 This phase demonstrates experimental design, secrets management, cross-platform debugging, reproducibility, observability and customer-specific deployment readiness.
+
+## 2026-12-24: provider configuration update
+
+The first-pilot generator is pinned to gpt-5.4-mini-2026-03-17. Official
+standard rates checked 2026-12-24: USD 0.75 per million input tokens and USD
+4.50 per million output tokens. See
+https://developers.openai.com/api/docs/models/gpt-5.4-mini (model and rate card).
+The rate card applies only to this pilot without web search. The output-token
+ceiling is 60,000 tokens across 15 attempts (USD 0.27 for output alone); input
+tokens, failed-request uncertainty, taxes, and TTS are additional.
+
+Credentials are present locally but metadata authentication has not been
+verified in the restricted execution environment (OpenAI APIConnectionError).
+Run the following from the user's normal PowerShell, not a sandboxed shell:
+
+    .\.venv\Scripts\python.exe -m contentflow.live_check --channel wait-why --env-file .env --env-file ../.env
+
+This checks read-only model and voice metadata and makes no generation requests.
+A restricted API key might permit generation but deny metadata access; a
+failed metadata probe is not by itself proof of an invalid credential.
+Billing and actual generation remain unverified.
+
+After confirmation and authorization to spend, run the single-pair pilot:
+
+    .\.venv\Scripts\python.exe -m contentflow.evals --env-file .env --env-file ../.env run --dataset evals/datasets/wait-why.v1.jsonl --split dev --limit 1 --live --rate-card config/rates.gpt-5.4-mini.v1.json
+
+This is bounded by request and output-token caps, not a hard USD budget.
+Review the report and errors before any retry or TTS.
