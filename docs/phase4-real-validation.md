@@ -63,3 +63,8 @@ After confirmation and authorization to spend, run the single-pair pilot:
 
 This is bounded by request and output-token caps, not a hard USD budget.
 Review the report and errors before any retry or TTS.
+
+See [live pilot 001 results and failure analysis](phase4-pilot-001.md).
+The next run uses revised prompts and a bounded baseline schema repair. It is
+a development iteration; preserve the first result and do not compare it as
+an unchanged replication.

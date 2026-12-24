@@ -5,12 +5,16 @@ import json
 import os
 from pathlib import Path
 
+from pydantic import ValidationError
+
 from .channels import ChannelContext
-from .models import Brief, VideoPlan
+from .models import Brief, VideoPlan, Scene, StoryLayer, WordTiming, FollowCta
 from .agentic.contracts import WorkflowConfig
 from .agentic.providers import Ledger, OpenAIProvider
 from .telemetry import usage_summary
 
+
+_PLAN_FIELDS = set().union(*(set(cls.model_fields) for cls in (VideoPlan, Scene, StoryLayer, WordTiming, FollowCta)))
 
 def build_prompt(prompt_path: Path, channel: ChannelContext | None = None) -> str:
     prompt = prompt_path.read_text(encoding="utf-8")
@@ -36,24 +40,49 @@ def create_plan(brief: Brief, prompt_path: Path, model: str | None = None, *,
     prompt = build_prompt(prompt_path, channel)
     payload = {"brief": brief.model_dump()}
     schema = VideoPlan.model_json_schema()
-    if job is not None:
-        (job / "baseline-workflow.json").write_text(json.dumps({
-            "model": selected, "max_output_tokens": max_output_tokens, "prompt": prompt,
-            "brief": brief.model_dump()}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        ledger = Ledger(job / "usage.sqlite", 2)
-        try:
+    def validate(reply):
+        plan = VideoPlan.model_validate_json(reply.content)
+        # Brand identity is a deterministic constraint, not discretionary model output.
+        plan.brandName = brief.brand_name
+        plan.brandTagline = brief.brand_tagline
+        plan.handle = brief.handle
+        if not all(scene.caption for scene in plan.scenes):
+            raise ValueError("missing_scene_captions")
+        if plan.asset_references() or any(scene.wordTimings is not None for scene in plan.scenes):
+            raise ValueError("unverified_assets_or_word_timings")
+        return plan
+
+    if job is None:
+        return validate(provider.complete("baseline", prompt, payload, schema))
+
+    (job / "baseline-workflow.json").write_text(json.dumps({
+        "model": selected, "max_output_tokens": max_output_tokens, "prompt": prompt,
+        "brief": brief.model_dump(), "schema_repair_limit": 1}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    ledger = Ledger(job / "usage.sqlite", 2)
+    diagnostics = []
+    try:
+        # A schema-only repair is not a creative critic loop. Both paid attempts
+        # (including transport retries) share the existing two-request ledger.
+        for attempt in range(2):
             reply = ledger.request("baseline", provider.complete, "baseline", prompt, payload, schema)
-        finally:
-            (job / "usage.json").write_text(json.dumps(usage_summary(ledger.rows(), 2), indent=2) + "\n", encoding="utf-8")
-    else:
-        reply = provider.complete("baseline", prompt, payload, schema)
-    plan = VideoPlan.model_validate_json(reply.content)
-    # Brand identity is a deterministic constraint, not discretionary model output.
-    plan.brandName = brief.brand_name
-    plan.brandTagline = brief.brand_tagline
-    plan.handle = brief.handle
-    if not all(scene.caption for scene in plan.scenes):
-        raise ValueError("Planner must supply narration captions for every scene.")
-    if plan.asset_references() or any(scene.wordTimings is not None for scene in plan.scenes):
-        raise ValueError("Planner cannot invent asset paths or measured word timings; attach real evidence in a saved plan.")
-    return plan
+            try:
+                return validate(reply)
+            except (ValidationError, ValueError) as exc:
+                if isinstance(exc, ValidationError):
+                    issues = [{"location": [part if isinstance(part, int) or
+                              (isinstance(part, str) and part in _PLAN_FIELDS) else "<field>"
+                              for part in error["loc"]], "type": error["type"]}
+                              for error in exc.errors(include_input=False, include_context=False, include_url=False)]
+                else:
+                    issues = [{"location": [], "type": str(exc) if str(exc) in
+                               {"missing_scene_captions", "unverified_assets_or_word_timings"} else "invalid_plan"}]
+                diagnostics.append({"attempt": attempt + 1, "issues": issues})
+                (job / "baseline-validation.json").write_text(json.dumps(diagnostics, indent=2) + "\n", encoding="utf-8")
+                if attempt or len(ledger.rows()) >= ledger.limit:
+                    raise
+                # Prior generated text is input data only; preserve its creative
+                # intent where valid, correct schema defects without inventing assets.
+                payload = {"brief": brief.model_dump(), "previous_candidate": reply.content,
+                           "validation_issues": issues, "repair": "Correct structure only; return a valid VideoPlan."}
+    finally:
+        (job / "usage.json").write_text(json.dumps(usage_summary(ledger.rows(), 2), indent=2) + "\n", encoding="utf-8")
