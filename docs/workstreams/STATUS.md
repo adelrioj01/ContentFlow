@@ -84,3 +84,10 @@ en comparaciones. Revisar cargo ElevenLabs. Mantener el vídeo privado.
 - Fase 8: consulta operativa local por canal, sin autenticación multiusuario ni dashboard.
 - Fase 9: arquitectura/ADRs, caso de estudio y metodología académica redactados con limitaciones explícitas.
 - Sin nuevos gastos API, publicación ni contratación de infraestructura. Ver README para enlaces.
+
+## Actualización 2026-12-25 - auditoría AI Engineering
+- PR #3 abierto en borrador, head auditado `ab52bb4517bced0294d774f70c59d2ed46629a42`. Checkout local permanece en `feat/wait-why-channel-v1` (`6920fc9`) con cambios sin guardar en Git; preservar episodios y no cambiar de rama.
+- CI remota verificada: [run 51859691037](https://github.com/adelrioj01/ContentFlow/actions/runs/51859691037), 188 tests ejecutados, 187 aprobados y 1 omitido (compatibilidad TEMP de Windows), benchmarks sintéticos y TypeScript aprobados. No equivale a suite local Windows ni a prueba de producción.
+- Fase 4: inspección confirmó 746 fotogramas parciales del baseline stage-v2, sin MP4 final ni segundo brazo. Origen de la conexión HTTPS aún no atribuido; no repetir comandos bloqueados ni modificar controles. Nuevo checkpoint de estado del par y minimización de credenciales para subprocesos multimedia; 3 tests nuevos locales con procesos simulados aprobados. Ver [auditoría y límites](../phase4-real-validation.md#2026-12-25-independent-ci-verification-and-interrupted-render-hardening).
+- Configuración presente (solo presencia): OpenAI key/model, ElevenLabs key y voz Wait Why; falta voz específica AInsider. Saldo real no comprobado; sin gasto nuevo.
+- Próximo paso: atribución/autorización del render local y evaluación editorial ciega del par stage-v1 ya existente. Preparar nuevos briefs de ambos canales sin gasto ni publicación hasta completar los gates. Mantener el PR en borrador.
