@@ -153,3 +153,22 @@ incomplete files. In the meantime use the verified stage-v1 review packet
 for an independent, blinded editorial assessment; no scores have yet been
 collected. Expand live matched experiments to both channels only after
 the render path and funding are confirmed. Keep the PR draft.
+
+
+## 2026-12-25: render egress recovery hold and frame consistency
+
+See [local render recovery runbook](render-egress-recovery.md).
+The original connection remains unattributed; the environment does not
+provide an available approval mechanism for the rejected operation. The
+local incident packet records partial output timestamps, existing runtime
+fingerprints and frozen production hashes. The security hold is not lifted.
+The authorized sequence requires owner disposition/scoped permission, a
+short synthetic diagnostic with accepted security disposition, then explicit
+production permission and full technical/editorial gates. No blocked
+command was retried and no security settings were modified.
+
+A separate frame-count defect was corrected: positive half-frame rounding
+now matches Remotion in silent sequence validation, timed audio alignment
+and artifact review. Four focused safety tests passed with subprocesses
+mocked, including the 164-frame regression. No new paid request or actual
+render was performed; the local integrated suite remains unverified.

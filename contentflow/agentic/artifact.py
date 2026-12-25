@@ -6,7 +6,7 @@ import subprocess
 from fractions import Fraction
 from pathlib import Path
 
-from ..media import media_environment, probe
+from ..media import media_environment, plan_frame_count, probe
 from ..models import VideoPlan
 
 
@@ -19,7 +19,7 @@ def review_artifact(path: Path, plan: VideoPlan, expect_audio: bool) -> dict:
         video = next((stream for stream in streams if stream.get("codec_type") == "video"), None)
         audio = any(stream.get("codec_type") == "audio" for stream in streams)
         duration = float(data["format"]["duration"])
-        expected = sum(round(scene.durationSeconds * 30) for scene in plan.scenes) / 30
+        expected = plan_frame_count(plan) / 30
         measurements.update(duration_seconds=duration, expected_seconds=expected, has_audio=audio)
         if not video:
             blockers.append("missing_video_stream")

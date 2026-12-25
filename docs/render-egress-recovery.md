@@ -1,0 +1,77 @@
+# Local render recovery: unexpected HTTPS egress
+
+Status (2026-12-25): **HOLD — security authorization pending**. This runbook
+defines the requested authorization, not a grant. Do not retry the blocked
+stage-v2 render or local integrated suite while the hold applies.
+
+## Incident evidence
+
+- The recorded policy rejection described unexpected Visual Studio telemetry
+  over HTTPS. The originating process, destination hostname and policy decision
+  ID are not available in the evidence inspected. Attribution is unresolved.
+- The incomplete baseline has 746 JPEG files, written between
+  2026-12-24 16:42:15 and 16:42:44 UTC. There is no final MP4 or second arm.
+  Remotion 4.0.532 and cached Chrome Headless Shell are already installed.
+  Static inspection found no direct Visual Studio telemetry endpoint reference
+  in the inspected project and Remotion CLI/renderer JavaScript. This does
+  not rule out a dependency, child process or host component.
+- Read-only attempts to access historical Sysmon, DNS Client Operational
+  and Security log inventories were denied. No endpoint was contacted,
+  policy setting modified or renderer started for this investigation.
+- Local-only evidence: out/security/render-egress-20261224/incident-evidence.json
+  (ignored). Contains the frozen input and asset hashes, runtime fingerprints
+  and approval status. Never upload this packet or private production inputs.
+
+## Gate 1 — authorized attribution and environment
+
+Request the original incident event from the owner of the execution/security
+policy, including decision ID, UTC time, process image/PID/parent, destination
+hostname and port, and disposition. Request only these redacted metadata,
+not payloads, credentials or private content. If already enabled and accessible
+to that owner, Sysmon network connection (event 3) and DNS query (event 22)
+can help correlate process and destination. Do not enable new monitoring or
+install software to circumvent denied access.
+
+The owner must explicitly resolve the incident or approve a scoped diagnostic
+execution under existing controls. The goal is a local silent render, with
+no external egress required or requested and local loopback only as approved.
+Use the existing pinned dependencies and cached browser if the owner approves
+them. No broad telemetry allowlist, proxy/firewall changes, alternate shell or
+host to evade controls, or user-run substitute for the denied command.
+The current execution environment offers no available escalation mechanism
+for the rejected operation. Ordinary creative approval is not security approval.
+
+## Gate 2 — bounded diagnostic
+
+Only after Gate 1: use the same production Remotion entry point and installed
+runtime for a short synthetic silent fixture (no production assets, provider
+requests, credentials or voice). Collect authorized process-level connection
+metadata and technical output checks. A successful MP4 alone is insufficient:
+the security disposition must also be accepted. If unexpected egress or policy
+rejection recurs, stop, preserve evidence and return to Gate 1; never retry around it.
+
+## Gate 3 — production silent preview
+
+Only following an accepted diagnostic and explicit approval for production:
+verify frozen plan/props/source/staged asset hashes and frame count, then
+render into a new local output directory via the existing ContentFlow silent
+pipeline, not the interrupted directory. Record exact input hashes, runtime
+fingerprints and approval reference locally; any changed input requires renewed
+preflight and scope verification. Check complete contiguous frame sequence,
+1080 x 1920, 30 fps, expected duration, no audio, and full FFmpeg decode.
+Retain existing controls. After technical success, require independent human
+visual approval before ElevenLabs voice; no publication is implied.
+
+## Independent defect corrected
+
+Python round() uses ties-to-even and JS Math.round() rounds positive half
+frames up. The verified current production plan contains such a half frame.
+Python now uses a shared scene_frames/plan_frame_count helper for timestamp
+alignment, silent sequence validation and artifact review. A mocked regression
+test verifies 2.95 + 2.5 seconds = 164 frames rather than 163. Four focused
+mocked safety tests passed; the actual render and local integrated suite are
+not validated. No new paid API calls, asset changes or publication.
+
+References (context, not authorization):
+- Remotion browser executable: https://www.remotion.dev/docs/browser-executable
+- Microsoft Sysmon: https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon

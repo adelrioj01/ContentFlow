@@ -11,6 +11,17 @@ from pathlib import Path
 from .models import VideoPlan
 
 
+def scene_frames(duration_seconds: float) -> int:
+    """Match Remotion's positive Math.round(durationSeconds * 30)."""
+    scaled = duration_seconds * 30
+    whole = math.floor(scaled)
+    return whole + int(scaled - whole >= 0.5)
+
+
+def plan_frame_count(plan: VideoPlan) -> int:
+    return sum(scene_frames(scene.durationSeconds) for scene in plan.scenes)
+
+
 def media_environment() -> dict[str, str]:
     """Keep normal runtime settings, but do not pass ContentFlow provider secrets.
 
@@ -51,12 +62,12 @@ def fit_to_audio(plan: VideoPlan, seconds: float) -> VideoPlan:
     if any(scene.wordTimings is not None for scene in plan.scenes):
         # Explicit timestamps refer to the audio itself. Never stretch them by
         # redistributing scenes; allow the deliberate tail of a final CTA.
-        planned = sum(round(scene.durationSeconds * 30) for scene in plan.scenes)
+        planned = plan_frame_count(plan)
         cursor = 0
         for scene in plan.scenes:
             if scene.wordTimings and cursor / 30 + scene.wordTimings[-1].end > seconds + 1 / 30:
                 raise ValueError("Word timings exceed the narration; align again before rendering.")
-            cursor += round(scene.durationSeconds * 30)
+            cursor += scene_frames(scene.durationSeconds)
         allowance = math.ceil(plan.followCta.durationSeconds * 30) if plan.followCta else 1
         if target > planned or planned - target > allowance:
             raise ValueError("Explicit word timings need a matching audio duration; align again before rendering.")
@@ -122,7 +133,7 @@ def render(root: Path, props: Path, destination: Path, *, silent_sequence: bool 
         files = sorted(frames.glob("frame-*.jpeg"))
         if not files:
             files = sorted(frames.glob("frame-*.jpg"))
-        expected = sum(round(scene.durationSeconds * 30) for scene in plan.scenes)
+        expected = plan_frame_count(plan)
         if len(files) != expected or not files:
             raise RuntimeError(f"Incomplete frame sequence: {len(files)}/{expected}.")
         matches = [re.fullmatch(r"frame-(\d+)\.(jpe?g)", path.name) for path in files]

@@ -7,7 +7,8 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from contentflow.evals import render_pair
-from contentflow.media import media_environment, probe, render
+from contentflow.media import media_environment, plan_frame_count, probe, render, scene_frames
+from contentflow.models import VideoPlan
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -39,6 +40,37 @@ class MediaEnvironmentTests(unittest.TestCase):
             self.assertEqual(run.call_count, 2)
             for call in run.call_args_list:
                 self.assertNotIn("OPENAI_API_KEY", call.kwargs["env"])
+
+
+class RenderFrameCountTests(unittest.TestCase):
+    def test_rounding_matches_renderer_and_sequence_accepts_half_frames(self):
+        # 2.95 s * 30 = 88.5: JavaScript rounds up, Python round() to even.
+        self.assertEqual(scene_frames(2.95), 89)
+        self.assertEqual(scene_frames(2.5), 75)
+        plan = VideoPlan.model_validate({"headline": "Fixture", "narration": "One Two",
+            "scenes": [{"title": "One", "body": "One", "caption": "One", "durationSeconds": 2.95},
+                       {"title": "Two", "body": "Two", "caption": "Two", "durationSeconds": 2.5}]})
+        self.assertEqual(plan_frame_count(plan), 164)
+        with tempfile.TemporaryDirectory(dir=ROOT) as temp:
+            root = Path(temp)
+            launcher = root / "remotion"
+            launcher.touch()
+            props = root / "props.json"
+            props.write_text(json.dumps(plan.render_props()), encoding="utf-8")
+            output = root / "video.mp4"
+            def execute(command, **kwargs):
+                if command[0] == str(launcher):
+                    for i in range(164):
+                        (root / "frames" / f"frame-{i:04d}.jpeg").touch()
+                else:
+                    self.assertIn("-frames:v", command)
+                    self.assertEqual(command[command.index("-frames:v")+1], "164")
+                    output.write_bytes(b"fixture")
+            with patch("contentflow.media.remotion_executable", return_value=launcher), \
+                    patch("contentflow.media.subprocess.run", side_effect=execute), \
+                    patch("contentflow.media.media_duration", return_value=164/30):
+                render(root, props, output, silent_sequence=True)
+            self.assertTrue(output.exists())
 
 
 class RenderPairJournalTests(unittest.TestCase):
