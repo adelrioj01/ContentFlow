@@ -118,3 +118,8 @@ en comparaciones. Revisar cargo ElevenLabs. Mantener el vídeo privado.
 - [Recovery runbook](../render-egress-recovery.md) defines required security-owner disposition, approved synthetic diagnostic and separately authorized production render. No approval granted in the current environment. Incident packet is local-only and ignored.
 - Fixed Python/Remotion half-frame rounding agreement; four focused mock-based safety tests passed. Current Wait Why silent-cut handoff verified offline, with frozen inputs and assets; actual render remains held. No private inputs or artifacts uploaded, no API spend or publication.
 - Next: obtain redacted incident metadata and scoped authorization through the security-policy owner before starting the renderer; preserve the production handoff and require visual approval before voice.
+
+## 2026-12-25 - Render recovery follow-up
+
+- CI of `6035b6e62340b333772f07d0c7b38dafd7d100dc` succeeded ([run 51864935289](https://github.com/adelrioj01/ContentFlow/actions/runs/51864935289)): 202 tests run, 201 passed, one skipped; Python benchmarks and TypeScript checks passed. This is offline Ubuntu CI, not authorization or Windows rendering evidence.
+- Official platform support route verified: https://help.openai.com/es-es/articles/6614161-how-can-i-contact-support . Original policy alert/decision ID still unavailable; no case submitted, no private data transmitted, no render attempted. Security owner review remains required; no policy changes.
