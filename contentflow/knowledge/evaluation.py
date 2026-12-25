@@ -7,7 +7,7 @@ from pathlib import Path
 from time import perf_counter
 
 from .contracts import Chunk, SourceKind
-from .index import KnowledgeIndex
+from .index import KnowledgeIndex, MAX_TOP_K
 from .sources import _resolve, _safe_relative, _validate_channel, build_corpus
 
 MAX_DATASET_BYTES = 128 * 1024
@@ -148,3 +148,47 @@ def evaluate(root: Path, cases: list[EvalCase], *, top_k: int = 5, public_only: 
             "corpora": {key: {"corpus_sha256": index.corpus.sha256, "chunks": len(index.corpus.chunks),
                               "sources": len(index.corpus.sources), "build_ms": round(build_ms[key], 4)}
                         for key, index in indexes.items()}, "cases": results}
+
+
+def diagnose_depth(root: Path, cases: list[EvalCase], *, public_only: bool = False,
+                   depths: tuple[int, ...] = (1, 3, 5, 10, 20)) -> dict:
+    """Measure ranking-depth sensitivity on one frozen corpus and ranking.
+
+    Failure within the largest depth is not proof of no relevant content:
+    the gold group could be ranked even lower or lack lexical overlap.
+    """
+    if (not depths or any(type(k) is not int or not 1 <= k <= MAX_TOP_K for k in depths)
+            or tuple(sorted(set(depths))) != depths):
+        raise ValueError(f"Depths must be unique increasing integers in 1-{MAX_TOP_K}.")
+    report = evaluate(root, cases, top_k=depths[-1], public_only=public_only)
+    rows = report["cases"]
+
+    def at_depth(group, depth):
+        positives = [row for row in group if not row["expect_empty"]]
+        negatives = [row for row in group if row["expect_empty"]]
+        recalls, reciprocal = [], []
+        for row in positives:
+            found = [rank for rank in row["relevant_ranks"] if rank is not None and rank <= depth]
+            recalls.append(len(found) / len(row["relevant_ranks"]))
+            reciprocal.append(1 / min(found) if found else 0.0)
+        return {"cases": len(group), "passed_cases": sum(value == 1 for value in recalls)
+                + sum(not row["hits"] for row in negatives),
+                "positive_cases": len(positives), "negative_cases": len(negatives),
+                "hit_rate": sum(value > 0 for value in recalls) / len(recalls) if recalls else None,
+                "mean_labeled_group_recall": sum(recalls) / len(recalls) if recalls else None,
+                "mrr": sum(reciprocal) / len(reciprocal) if reciprocal else None,
+                "negative_passes": sum(not row["hits"] for row in negatives)}
+
+    channels = sorted({row["channel_id"] for row in rows})
+    return {"scope": report["scope"], "backend": report["backend"],
+            "generation_requests": 0, "case_count": len(rows),
+            "corpora": report["corpora"], "depths": [
+                {"top_k": k, "overall": at_depth(rows, k),
+                 "by_channel": {channel: at_depth([row for row in rows if row["channel_id"] == channel], k)
+                                for channel in channels}} for k in depths],
+            "positive_groups_missing_within_max_depth": [
+                {"case_id": row["case_id"], "channel_id": row["channel_id"],
+                 "missing_groups": sum(rank is None for rank in row["relevant_ranks"])}
+                for row in rows if not row["expect_empty"] and None in row["relevant_ranks"]],
+            "negative_cases_with_hits": [row["case_id"] for row in rows if row["expect_empty"] and row["hits"]],
+            "interpretation": "Descriptive diagnostic on labeled retrieval cases, not a held-out quality claim or generation evaluation."}
