@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from .contracts import SourceKind
-from .evaluation import diagnose_depth, evaluate, load_cases
+from .evaluation import compare_profiles, diagnose_depth, evaluate, load_cases
 from .index import KnowledgeIndex
 from .sources import build_corpus
 
@@ -36,12 +36,19 @@ def create_parser() -> argparse.ArgumentParser:
     diagnostic = commands.add_parser("diagnose-depth", help="Measure the same BM25 ranking at k=1,3,5,10,20")
     diagnostic.add_argument("--dataset", default=DEFAULT_DATASET)
     diagnostic.add_argument("--public-only", action="store_true", help="Ignore local episode history.")
+    comparison = commands.add_parser("compare-profiles", help="Offline comparison of baseline and experimental lexical expansion")
+    comparison.add_argument("--dataset", default=DEFAULT_DATASET)
+    comparison.add_argument("--top-k", type=int, default=5)
+    comparison.add_argument("--public-only", action="store_true", help="Ignore local episode history.")
     return parser
 
 
 def main(argv: list[str] | None = None, *, root: Path = ROOT) -> int:
     args = create_parser().parse_args(argv)
-    if args.command == "diagnose-depth":
+    if args.command == "compare-profiles":
+        output = compare_profiles(root, load_cases(root, args.dataset), top_k=args.top_k, public_only=args.public_only)
+        exit_code = 0  # descriptive; no automatic adoption or gate
+    elif args.command == "diagnose-depth":
         output = diagnose_depth(root, load_cases(root, args.dataset), public_only=args.public_only)
         exit_code = 0  # descriptive diagnostic, not a coverage gate
     elif args.command == "eval":
