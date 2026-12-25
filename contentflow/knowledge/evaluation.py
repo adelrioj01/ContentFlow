@@ -88,7 +88,8 @@ def load_cases(root: Path, dataset: str) -> list[EvalCase]:
     return cases
 
 
-def evaluate(root: Path, cases: list[EvalCase], *, top_k: int = 5, public_only: bool = False) -> dict:
+def evaluate(root: Path, cases: list[EvalCase], *, top_k: int = 5, public_only: bool = False,
+             profile: str = "bm25-v1") -> dict:
     selected = [case for case in cases if not public_only or case.scope == "public"]
     if not selected:
         raise ValueError("No cases selected.")
@@ -98,7 +99,8 @@ def evaluate(root: Path, cases: list[EvalCase], *, top_k: int = 5, public_only: 
     for case in selected:
         if case.channel_id not in indexes:
             start = perf_counter()
-            indexes[case.channel_id] = KnowledgeIndex(build_corpus(root, case.channel_id, include_history=not public_only))
+            indexes[case.channel_id] = KnowledgeIndex(build_corpus(root, case.channel_id, include_history=not public_only),
+                                                     profile=profile)
             build_ms[case.channel_id] = (perf_counter() - start) * 1000
         index = indexes[case.channel_id]
         # Fail loudly on stale/missing gold labels instead of silently turning
@@ -135,7 +137,7 @@ def evaluate(root: Path, cases: list[EvalCase], *, top_k: int = 5, public_only: 
         return sum(values) / len(values) if values else None
 
     return {"scope": "public-only" if public_only else "public-and-local-history",
-            "backend": "channel_scoped_bm25", "generation_requests": 0, "top_k": top_k,
+            "backend": "channel_scoped_bm25", "profile": profile, "generation_requests": 0, "top_k": top_k,
             "case_count": len(results), "excluded_by_scope": len(cases) - len(results),
             "positive_cases": len(positive), "negative_cases": len(negative),
             "passed_cases": sum(row["passed"] for row in results),
@@ -148,6 +150,26 @@ def evaluate(root: Path, cases: list[EvalCase], *, top_k: int = 5, public_only: 
             "corpora": {key: {"corpus_sha256": index.corpus.sha256, "chunks": len(index.corpus.chunks),
                               "sources": len(index.corpus.sources), "build_ms": round(build_ms[key], 4)}
                         for key, index in indexes.items()}, "cases": results}
+
+
+def compare_profiles(root: Path, cases: list[EvalCase], *, top_k: int = 5, public_only: bool = False) -> dict:
+    """Compare the default and an experimental profile on identical inputs."""
+    baseline = evaluate(root, cases, top_k=top_k, public_only=public_only)
+    experimental = evaluate(root, cases, top_k=top_k, public_only=public_only, profile="editorial-expansion-v2")
+    fingerprints = lambda report: {k: v["corpus_sha256"] for k, v in report["corpora"].items()}
+    if fingerprints(baseline) != fingerprints(experimental):
+        raise ValueError("Corpus changed during profile comparison; results are not comparable.")
+    old = {r["case_id"]: r for r in baseline["cases"]}
+    new = {r["case_id"]: r for r in experimental["cases"]}
+    if set(old) != set(new):
+        raise ValueError("Profile comparison did not use the same cases.")
+    improvements = [key for key, row in old.items() if not row["passed"] and new[key]["passed"]]
+    regressions = [key for key, row in old.items() if row["passed"] and not new[key]["passed"]]
+    return {"scope": baseline["scope"], "top_k": top_k, "case_count": len(old),
+            "generation_requests": 0, "corpus_sha256": fingerprints(baseline),
+            "baseline": baseline, "experimental": experimental, "improved_cases": improvements,
+            "regressed_cases": regressions,
+            "interpretation": "Development-informed lexical ablation; not independent held-out evidence or generation quality."}
 
 
 def diagnose_depth(root: Path, cases: list[EvalCase], *, public_only: bool = False,
