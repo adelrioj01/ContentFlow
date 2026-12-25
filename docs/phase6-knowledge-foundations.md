@@ -151,3 +151,38 @@ The frozen bounded reference packet is now optionally available via `--retrieve-
 A separate developer-authored ten-case paraphrase challenge (local-history scope, top-k 5) scored **6/10 passed**, Hit@1 20%, Hit@5 70%, mean labeled-group recall 65%, MRR@5 0.37. These results (local `out/phase6-knowledge-challenge.json`) reveal much weaker generalization than the tuned development set. The challenge is not an independent external evaluation. Do not claim production-semantic retrieval quality or tune against the challenge and then call it held out.
 
 The versioned eight-case public-only challenge was rerun after excluding local history labels: **4/8 passed**, Hit@1 25%, Hit@5 62.5%, mean labeled-group recall 56.25%, MRR@5 0.396. The exit code was 1 (the challenge did not pass). This intentionally remains an evaluation, not a blocking CI test.
+
+## 2026-12-25: ranking-depth diagnostics
+
+The new `diagnose-depth` command evaluates each case once at maximum k=20
+and derives the nested ranking prefixes at k=1,3,5,10,20. It reports exact
+case coverage, labeled-group recall, reciprocal rank, negative failures,
+per-channel breakdown and groups missing within the maximum depth. It
+does not modify the index, query aliases, prompt context or generation
+defaults; its exit status is descriptive, not an acceptance gate.
+
+```bash
+python -m contentflow.knowledge diagnose-depth --dataset evals/datasets/knowledge.challenge.v1.jsonl --public-only
+```
+
+Actual existing public challenge results (eight developer-authored cases):
+
+| k | Complete cases | Mean labeled-group recall | AInsider (2) | Wait Why (6) |
+|---:|---:|---:|---:|---:|
+| 1 | 1/8 | 18.75% | 0/2 | 1/6 |
+| 3 | 3/8 | 50% | 0/2 | 3/6 |
+| 5 | 4/8 | 56.25% | 0/2 | 4/6 |
+| 10 | 5/8 | 68.75% | 0/2 | 5/6 |
+| 20 | 5/8 | 68.75% | 0/2 | 5/6 |
+
+Three gold groups were not retrieved within k=20 (both AInsider viewer
+promise cases and the Wait Why protagonist-expression asset case).
+Increasing context alone does not resolve them. This is a descriptive
+diagnostic, not a claim that the relevant terms never match or that a
+vector index would solve the cases. Keep k=5 as the existing default;
+investigate paraphrasing and asset descriptors, then evaluate any change
+on new independently labeled queries as well as regressions. The existing
+development set still passes 21/21. Two focused diagnostic tests passed.
+Local report: `out/knowledge-depth-public-20261225-170746.json`.
+Zero provider calls; no embedding storage, no retrieval tuning and no
+live RAG-generation quality claim.
