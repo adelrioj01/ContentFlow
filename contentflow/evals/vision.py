@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 
 from ..agentic.providers import Ledger, Reply
+from ..media import media_environment
 from ..models import VideoPlan
 from ..telemetry import usage_summary
 from .contracts import FrameJudgment
@@ -21,7 +22,7 @@ def sample_frames(path: Path, duration: float, count: int = 5) -> list[tuple[flo
         timestamp = (index + 0.5) * duration / count
         proc = subprocess.run(["ffmpeg", "-v", "error", "-ss", str(timestamp), "-i", str(path),
                                "-frames:v", "1", "-vf", "scale=360:-2", "-f", "image2pipe", "-vcodec", "mjpeg",
-                               "pipe:1"], capture_output=True, check=True, timeout=30)
+                               "pipe:1"], capture_output=True, check=True, timeout=30, env=media_environment())
         if not proc.stdout:
             raise ValueError("Frame extraction returned no image.")
         samples.append((timestamp, proc.stdout))
