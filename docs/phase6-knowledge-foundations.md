@@ -186,3 +186,47 @@ development set still passes 21/21. Two focused diagnostic tests passed.
 Local report: `out/knowledge-depth-public-20261225-170746.json`.
 Zero provider calls; no embedding storage, no retrieval tuning and no
 live RAG-generation quality claim.
+
+## 2026-12-25: explicit experimental lexical expansion
+
+An opt-in evaluation profile, `editorial-expansion-v2`, adds bounded
+Spanish/English editorial concept groups at weight 0.35, activated only
+by original query tokens. Expansion does not recurse or modify evidence.
+Scope, sensitive-query refusal, source provenance and exact asset IDs
+remain in force. The production default is still `bm25-v1`; the new
+profile is exercised through the offline `compare-profiles` command, not
+enabled by production planning. Comparisons reject any corpus fingerprint
+or case-set change between arms.
+
+```bash
+python -m contentflow.knowledge compare-profiles --dataset evals/datasets/knowledge.challenge.v1.jsonl --public-only
+python -m contentflow.knowledge compare-profiles --dataset evals/datasets/knowledge.transfer.v1.jsonl --public-only
+```
+
+Actual portable evaluations at k=5:
+
+| Dataset | Default complete cases | Experimental complete cases | Group recall default / experimental |
+|---|---:|---:|---:|
+| Existing development | 21/21 | 21/21 | 100% / 100% |
+| Known challenge | 4/8 | 7/8 | 56.25% / 87.5% |
+| New transfer cases (developer-authored) | 9/10 | 9/10 | 87.5% / 87.5% |
+
+The challenge gains were the two previously missing AInsider questions
+and the Wait Why protagonist-expression query. No complete-case
+regressions were measured in these sets. Negative controls in development
+and transfer sets passed for both profiles. Ten new transfer examples
+were defined after freezing the expansion, using different editorial
+questions and two scope/security negatives. They are developer-authored,
+not independent blind evidence. No tuning was performed after evaluating
+the transfer set. The known challenge informed the development vocabulary,
+so 7/8 is development-informed, not a held-out result. Equal transfer
+coverage is insufficient reason to adopt the profile as default.
+
+Local ignored reports: `out/profile-comparison-knowledge.v1-20261225-171631.json`,
+`out/profile-comparison-knowledge.challenge.v1-20261225-171631.json`,
+and `out/profile-comparison-transfer-20261225-171702.json`.
+Four focused tests cover default compatibility, isolation and sensitive-query
+refusal, corpus drift, and the transfer set. No provider requests, embeddings,
+vector database or production-generation changes. Next: independently label
+new real operator queries and compare downstream generation under a
+separately approved budget before changing retrieval defaults.
