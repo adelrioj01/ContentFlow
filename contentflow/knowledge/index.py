@@ -46,6 +46,22 @@ QUERY_ALIASES = {
     "muebles": "furniture", "profundidad": "depth", "colisiones": "collisions", "vestuario": "clothes wardrobe",
 }
 
+# Experimental, development-informed editorial concept vocabulary. These
+# are bounded lexical expansions, not embeddings or independent evidence.
+EDITORIAL_CONCEPTS = (
+    "audience audiences viewer viewers espectador espectadores publico audiencia",
+    "promise promises prometes prometer promesa promesas benefit beneficio",
+    "opening start introduction introductions intro inicio arrancar comienzo",
+    "specific concrete actionable especifico concreto practico",
+    "payoff takeaway conclusion ending cierre desenlace",
+    "surprise surprising shocked startled frightened terrified sobresalto susto sorpresa",
+    "character protagonist personaje protagonista",
+    "caption captions subtitle subtitles subtitulos legibility readability legibilidad",
+    "narration speech spoken voice locucion narracion voz",
+    "joke humor comedy comic chiste comedia",
+)
+RETRIEVAL_PROFILES = ("bm25-v1", "editorial-expansion-v2")
+
 
 def tokenize(text: str) -> list[str]:
     # ID hyphens, Spanish diacritics and underscore metadata names become
@@ -57,7 +73,9 @@ def tokenize(text: str) -> list[str]:
 class KnowledgeIndex:
     """The only search scope is the corpus channel; no all-channel search."""
 
-    def __init__(self, corpus: Corpus):
+    def __init__(self, corpus: Corpus, *, profile: str = "bm25-v1"):
+        if profile not in RETRIEVAL_PROFILES:
+            raise ValueError("Unknown knowledge retrieval profile.")
         source_set = set(corpus.sources)
         if (any(s.channel_id != corpus.channel_id for s in corpus.sources)
                 or any(c.source.channel_id != corpus.channel_id or c.source not in source_set for c in corpus.chunks)):
@@ -65,6 +83,7 @@ class KnowledgeIndex:
         if not corpus.chunks or len({chunk.id for chunk in corpus.chunks}) != len(corpus.chunks):
             raise ValueError("Corpus must contain unique chunks.")
         self.corpus = corpus
+        self.profile = profile
         self._tf = []
         self._lengths = []
         for chunk in corpus.chunks:
@@ -91,6 +110,13 @@ class KnowledgeIndex:
         for term in original_terms:
             for synonym in tokenize(QUERY_ALIASES.get(term, "")):
                 terms.setdefault(synonym, 0.65)
+        if self.profile == "editorial-expansion-v2":
+            # Only original tokens activate a concept; no recursive expansion.
+            for concept in EDITORIAL_CONCEPTS:
+                variants = tokenize(concept)
+                if any(term in original_terms for term in variants):
+                    for term in variants:
+                        terms.setdefault(term, 0.35)
         if not terms:
             return []
 
