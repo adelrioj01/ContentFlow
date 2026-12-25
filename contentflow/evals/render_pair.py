@@ -6,7 +6,6 @@ original creative status. Nothing here generates narration or publishes.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import time
 import uuid
@@ -21,7 +20,10 @@ from ..preflight import ROOT, load_env_files
 from ..visual_binding import VerifiedCatalog, bind_plan
 
 def write(path: Path, data):
-    path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    # Keep the last complete report readable if a process is interrupted.
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    temporary.replace(path)
 
 def candidate(case: Path, arm: str, include_rejected: bool):
     folder=case/arm
@@ -56,12 +58,17 @@ def main():
     out.mkdir(parents=True)
     summary={"mode":"real_local_silent_preview" if args.render else "binding_only","source_case":str(case.relative_to(ROOT)),
              "include_rejected":args.include_rejected,"generation_requests":0,"publication_authorized":False,
-             "editorial_comparison_completed":False,"encoding":"remotion_frames_ffmpeg" if args.silent_sequence else "remotion_default","arms":{}}
+             "editorial_comparison_completed":False,"encoding":"remotion_frames_ffmpeg" if args.silent_sequence else "remotion_default","arms":{
+                 arm:{"source_status":status,"source_sha256":sha256_file(source),
+                      "source_file":str(source.relative_to(ROOT)),"status":"pending"}
+                 for arm,(_,status,source) in plans.items()}}
+    write(out/"summary.json",summary)
     for arm,(plan,status,source) in plans.items():
         folder=out/arm;folder.mkdir()
-        original_sha=sha256_file(source)
+        result=summary["arms"][arm]
+        result["status"]="binding"
+        write(out/"summary.json",summary)
         write(folder/"creative-plan.json",plan.model_dump(exclude_none=True))
-        result={"source_status":status,"source_sha256":original_sha,"source_file":str(source.relative_to(ROOT))}
         start=time.monotonic()
         try:
             catalog=VerifiedCatalog(ROOT/"channels/wait-why.assets.json", args.asset_source_root, ROOT/"public","wait-why")
@@ -75,15 +82,22 @@ def main():
                           inventory_sha256=binding["inventory_sha256"],status="bound")
             if args.render:
                 target=folder/"video.mp4";begin=time.monotonic()
+                result["status"]="rendering"
+                write(out/"summary.json",summary)
                 print(f"Rendering {arm} private silent preview (original creative status: {status})",flush=True)
                 render(ROOT,props,target,silent_sequence=args.silent_sequence)
                 result["render_seconds"]=round(time.monotonic()-begin,3)
+                result["status"]="checking"
+                write(out/"summary.json",summary)
                 qa=review_artifact(target,bound,False)
                 if qa.get("measurements",{}).get("has_audio"):
                     qa["decision"]="reject";qa["blocking_issues"].append("unexpected_audio")
                 write(folder/"artifact-review.json",qa)
                 result.update(status="technical_pass" if qa["decision"]=="pass" else "technical_rejection",
                               technical=qa,video_sha256=sha256_file(target),video_bytes=target.stat().st_size)
+        except KeyboardInterrupt:
+            result.update(status="interrupted",error_type="KeyboardInterrupt")
+            raise
         except Exception as exc:
             result.update(status="failed",error_type=type(exc).__name__)
         finally:
