@@ -11,10 +11,19 @@ from pathlib import Path
 from .models import VideoPlan
 
 
+def media_environment() -> dict[str, str]:
+    """Keep normal runtime settings, but do not pass ContentFlow provider secrets.
+
+    This is not a network sandbox; egress and host security policy are unchanged.
+    """
+    return {name: value for name, value in os.environ.items()
+            if not name.upper().startswith(("OPENAI_", "ELEVENLABS_", "LANGFUSE_"))}
+
+
 def probe(path: Path) -> dict:
     process = subprocess.run(
         ["ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", str(path)],
-        check=True, capture_output=True, text=True, timeout=30,
+        check=True, capture_output=True, text=True, timeout=30, env=media_environment(),
     )
     return json.loads(process.stdout)
 
@@ -100,7 +109,7 @@ def render(root: Path, props: Path, destination: Path, *, silent_sequence: bool 
         command.append(f"--concurrency={concurrency}")
     # Webpack treats ! as loader syntax. Managed Windows TEMP can contain
     # a sandbox marker with !, so keep temporary bundle files job-local.
-    environment = os.environ.copy()
+    environment = media_environment()
     if os.name == "nt" and any("!" in environment.get(name, "") for name in ("TEMP", "TMP", "TMPDIR")):
         scratch = (destination.parent / "render-tmp").resolve()
         if "!" in str(scratch):
@@ -126,7 +135,7 @@ def render(root: Path, props: Path, destination: Path, *, silent_sequence: bool 
         subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-n", "-framerate", "30",
                         "-start_number", first[1], "-i", pattern, "-frames:v", str(expected),
                         "-an", "-c:v", "libx264", "-threads", "4", "-pix_fmt", "yuv420p", "-crf", "18", "-movflags", "+faststart", str(destination)],
-                       check=True, timeout=1200)
+                       check=True, timeout=1200, env=media_environment())
     if not destination.is_file() or not destination.stat().st_size:
         raise RuntimeError("Renderer did not produce an MP4.")
     media_duration(destination, "video")
