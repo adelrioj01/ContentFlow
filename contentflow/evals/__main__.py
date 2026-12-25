@@ -28,6 +28,7 @@ def main():
     run.add_argument("--limit", type=int)
     run.add_argument("--live", action="store_true", help="Explicitly allow paid LLM requests")
     run.add_argument("--dry-run", action="store_true", help="Validate dataset and print request ceiling, no API calls")
+    run.add_argument("--compare-routing", action="store_true", help="Three-arm fixture-only comparison; cannot be combined with --live")
     run.add_argument("--model")
     run.add_argument("--judge-model", help="Optional paid blind paired judge; live only")
     run.add_argument("--rate-card", type=Path, help="Optional user-supplied USD rates")
@@ -67,10 +68,13 @@ def main():
                 parser.error("--max-arm-usd requires a positive finite amount, --live, --rate-card and no judge")
             if args.judge_model and not args.live:
                 parser.error("--judge-model requires --live")
+            if args.compare_routing and args.live:
+                parser.error("--compare-routing is fixture-only; real routing validation is not enabled")
             cases = load_cases(args.dataset, args.split, args.limit)
             if args.dry_run:
-                print(json.dumps({"cases": len(cases), "paired_runs": 2*len(cases),
-                                  "maximum_model_requests": len(cases)*(2+13+(2 if args.judge_model else 0)),
+                print(json.dumps({"cases": len(cases), "paired_runs": 2*len(cases) if not args.compare_routing else None,
+                                  "runs": (3 if args.compare_routing else 2)*len(cases),
+                                  "maximum_model_requests": len(cases)*(2+13+(13 if args.compare_routing else 0)+(2 if args.judge_model else 0)),
                                   "mode": "live" if args.live else "simulated", "max_arm_usd": args.max_arm_usd, "executed": False}, indent=2))
                 return 0
             model = args.model or os.getenv("CONTENTFLOW_MODEL")
@@ -80,7 +84,8 @@ def main():
             rate = RateCard.model_validate_json(args.rate_card.read_text(encoding="utf-8")) if args.rate_card else None
             summary = run_benchmark(ROOT, args.dataset, output, mode="live" if args.live else "simulated",
                                     split=args.split, limit=args.limit, model=model if args.live else "fixture",
-                                    judge_model=args.judge_model, rate=rate, seed=args.seed, max_arm_usd=args.max_arm_usd)
+                                    judge_model=args.judge_model, rate=rate, seed=args.seed, max_arm_usd=args.max_arm_usd,
+                                    compare_routing=args.compare_routing)
             print(json.dumps(summary, indent=2))
             print(f"Report: {output / 'report.md'}")
         elif args.command == "inspect-media":
