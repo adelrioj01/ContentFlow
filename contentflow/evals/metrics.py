@@ -60,9 +60,9 @@ def estimate_cost(usage: dict | None, rate: RateCard | None, model: str, mode: s
                  + usage["web_tool_calls"] * rate.web_tool_per_call, 8)
 
 
-def summarize(rows: list[dict], mode: str) -> dict:
+def summarize(rows: list[dict], mode: str, arms=("baseline", "agentic")) -> dict:
     summary = {"mode": mode, "cases": len({row["case_id"] for row in rows}), "arms": {}}
-    for arm in ("baseline", "agentic"):
+    for arm in arms:
         group = [r for r in rows if r["arm"] == arm]
         accepted = [r for r in group if r["status"] == "success" and r["metrics"]["contract_pass"]]
         judged = [r["judgment"]["weighted_score"] for r in accepted if r.get("judgment")]
