@@ -7,6 +7,14 @@ from ..agentic.providers import Reply
 
 
 class FixtureProvider:
+    def __init__(self, config=None):
+        self.config = config
+
+    def request_spec(self, role, *args):
+        # Record the selected synthetic model label, without inventing token
+        # usage, rates, cache hits or real provider behavior.
+        return {"model": self.config.model_for(role)} if self.config else {}
+
     def complete(self, role, prompt, payload, schema):
         brief = payload["brief"]
         english = brief.get("language", "").lower().split("-")[0] == "en"
