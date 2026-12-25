@@ -85,3 +85,31 @@ Both existing datasets were executed locally in simulated mode:
 These 80 fixture runs test contracts and wiring only. They are not actual LLM
 outputs, costs, latencies, independent judgments or results of observing users.
 The full two-dataset checks are now in the existing CI workflow.
+
+## 2026-12-25: three-candidate silent-cut review contract
+
+The existing `render_review` preparation and summary commands now accept
+either the established baseline/agentic pair or exactly baseline, agentic
+and agentic_routed. The third arm requires live source-arm records (the
+current fixture-only three-arm benchmark is explicitly refused), matched
+brief and asset inventory, passed silent vertical-render technical records,
+and matching source and clip hashes for all arms. The existing rejected
+creative candidate opt-in remains necessary. The coordinator randomly
+assigns three labels; the reviewer receives only the three cuts, shared
+brief, rubric and ratings template, never the source mapping.
+
+The aggregator verifies each result against the manifest and copied cut
+hashes. It uses only complete three-candidate ratings from the same
+reviewer, reports incomplete triples separately and calculates all three
+matched score deltas. Existing pair packets and reporting fields remain
+supported. A gate failure or blocker remains visible; neither editorial
+ratings nor technical passes authorize publication. Independence is
+self-attested; local metadata is trusted, not cryptographically signed.
+
+Eight focused tests passed (six existing pair checks and two new triple
+checks). The new tests use temporary mock records and tiny mock bytes;
+they check the contract and tamper rejection, not actual media quality.
+No live three-arm source or third final MP4 yet exists. No editorial
+ratings or provider requests were created. The real stage-v1 pair remains
+available for independent editorial assessment; stage-v2 remains blocked
+pending authorized egress attribution.
