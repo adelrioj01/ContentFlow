@@ -104,3 +104,49 @@ approval or evidence of equivalent quality.
 
 ## Parallel increment (2026-12-24/25)
 See [stage-v2 visual composition](phase4-visual-composition-007.md) and [evaluation hardening](phase4-evaluation-hardening-007.md). The bounded 24.5-second sample passed technical validation; the full paired stage-v2 render and global suite were blocked by an unexpected telemetry egress policy rejection. No bypass or new paid requests. Phase 4 is not closed; preserve the earlier full stage-v1 private evidence and obtain independent editorial reviews before further release decisions.
+
+## 2026-12-25: independent CI verification and interrupted-render hardening
+
+- PR #3 remains open and draft. Its audited head was
+  `ab52bb4517bced0294d774f70c59d2ed46629a42`. The local checkout is still
+  on `feat/wait-why-channel-v1` at `6920fc9`, with 86 changed/untracked
+  entries at audit start; do not switch branches or stage everything.
+- [GitHub Actions run 51859691037](https://github.com/adelrioj01/ContentFlow/actions/runs/51859691037)
+  succeeded. Job 160331518476 logs report **188 tests run, 187 passed, one
+  skipped** (Windows Webpack TEMP compatibility) on Ubuntu. Dependency
+  integrity, both simulated benchmark datasets and TypeScript checks were
+  successful. This is remote CI evidence for that revision, not a local
+  Windows integrated-suite pass or audiovisual validation.
+- Offline inspection found 746 JPEG files in the interrupted stage-v2
+  baseline directory; no completed MP4, pair summary or agentic result.
+  Existing ContentFlow tracing writes local JSONL; the inspected production
+  media calls launch Remotion and FFmpeg/ffprobe. The offline test suite also
+  launches FFmpeg and the local Python MCP subprocess. No explicit Visual
+  Studio telemetry reference was found in the inspected project source.
+  These observations do not identify the process responsible for the
+  reported HTTPS connection. No telemetry was sent deliberately, no
+  security settings were modified, and the blocked commands were not retried.
+- Render-pair reports are now created before execution with both arms
+  pending, then atomically checkpointed at binding, rendering and checking.
+  Explicit KeyboardInterrupt is recorded as interrupted; a hard process
+  termination may leave an in-progress state, never a technical pass.
+  The original creative statuses remain separate.
+- Media subprocess environment excludes configured OpenAI, ElevenLabs and
+  Langfuse variables (case-insensitive prefixes); normal runtime settings
+  including proxy configuration are not altered. This is credential
+  minimization, not telemetry suppression, an egress sandbox or a claim
+  that the security block is resolved. Three new local tests passed with
+  mocked subprocesses and an interrupted render; no actual media process
+  was started by these tests.
+- Offline configuration check: OpenAI key/model, ElevenLabs key and Wait
+  Why voice are present; AInsider-specific voice is absent. No live
+  authentication or account balance was checked. The known historical
+  experiment estimate remains USD 0.3176272, not the available budget or
+  actual invoice; no new paid calls in this increment.
+
+Next: obtain approved process-level attribution of the unexpected egress
+before rerunning the full Windows pair or integrated suite. Preserve the
+incomplete files. In the meantime use the verified stage-v1 review packet
+for an independent, blinded editorial assessment; no scores have yet been
+collected. Expand live matched experiments to both channels only after
+the render path and funding are confirmed. Keep the PR draft.
