@@ -1,0 +1,18 @@
+# Local planning/evaluation image; deliberately excludes Remotion, FFmpeg,
+# local media, credentials, publishing and generated artifacts.
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+WORKDIR /app
+COPY requirements.txt ./
+RUN python -m pip install --no-cache-dir -r requirements.txt && python -m pip check
+COPY contentflow/ ./contentflow/
+COPY channels/ ./channels/
+COPY prompts/ ./prompts/
+COPY config/ ./config/
+COPY schemas/ ./schemas/
+COPY evals/datasets/ ./evals/datasets/
+RUN groupadd --system --gid 10001 contentflow && useradd --system --uid 10001 --gid 10001 --no-create-home contentflow \
+    && mkdir -p /app/out && chown 10001:10001 /app/out
+USER 10001:10001
+ENTRYPOINT ["python", "-m", "contentflow.evals"]
+CMD ["run", "--dataset", "evals/datasets/wait-why.v1.jsonl", "--split", "dev", "--limit", "1"]

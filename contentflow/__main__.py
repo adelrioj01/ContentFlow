@@ -46,6 +46,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--dry-run", action="store_true", help="Validate inputs without API calls or rendering")
     p.add_argument("--workflow", choices=["baseline", "agentic"], default="baseline",
                    help="Direct planner (baseline) or LangGraph multi-agent planning")
+    p.add_argument("--retrieve-knowledge", action="store_true", help="Opt in to a frozen local reference packet for channel-scoped agentic --brief --plan-only")
     p.add_argument("--web-research", action="store_true", help="Opt in to paid web search in agentic planning")
     p.add_argument("--max-calls", type=int, default=13, help="Maximum attempted model requests per agentic job")
     p.add_argument("--max-output-tokens", type=int, default=4000, help="Output token cap per agentic model request")
@@ -96,11 +97,15 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
             raise SetupError("Resume planning first, then bind the saved plan in a separate private job.")
         if args.execution_policy:
             raise SetupError("Resume uses the saved workflow policy; do not override it.")
+        if args.retrieve_knowledge:
+            raise SetupError("Resume uses its saved reference packet; do not retrieve knowledge again.")
         return resume_job(args, root)
     if args.workflow == "agentic" and not args.brief:
         raise SetupError("Agentic planning starts from --brief; render existing output with --plan.")
     if args.web_research and args.workflow != "agentic":
         raise SetupError("--web-research requires --workflow agentic.")
+    if args.retrieve_knowledge and (args.workflow != "agentic" or not args.brief or not args.plan_only):
+        raise SetupError("--retrieve-knowledge requires --workflow agentic --brief --plan-only.")
     if args.bind_visuals and (args.voice_provider != "none" or not args.asset_source_root):
         raise SetupError("Visual binding requires --voice-provider none and --asset-source-root; review before narration.")
     if args.asset_source_root and not args.bind_visuals:
@@ -146,6 +151,12 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
     if args.bind_visuals and (not channel or channel.profile.channel_id != "wait-why"):
         raise SetupError("Visual binding currently supports explicit Wait Why channel only.")
     brief = resolve_brief(raw_brief, channel) if raw_brief is not None else None
+    knowledge_context = None
+    if args.retrieve_knowledge:
+        if not channel or brief is None:
+            raise SetupError("--retrieve-knowledge requires an explicit selected channel.")
+        from .knowledge.planning import build_planning_context
+        knowledge_context = build_planning_context(root, channel.profile.channel_id, brief)
     plan = VideoPlan.model_validate_json(raw) if args.plan else None
     if plan and channel:
         verify_plan_channel(plan, channel)
@@ -156,6 +167,8 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
         if args.voice_provider == "existing" and not plan.voiceover:
             raise ValueError("--voice-provider existing requires a voiceover asset.")
     if args.dry_run:
+        if knowledge_context is not None:
+            print(f"Frozen local knowledge context validated: {len(knowledge_context['items'])} references; no model requests.")
         print(f"Input valid ({channel.profile.channel_id if channel else 'legacy / no channel'}); no API calls made and no output files written.")
         return None
 
@@ -187,6 +200,10 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
     if channel:
         manifest.update(channel_id=channel.profile.channel_id, channel_version=channel.profile.profile_version,
                         channel_guide_sha256=channel.guide_sha256)
+    if knowledge_context is not None:
+        manifest.update(knowledge_context_sha256=knowledge_context["context_sha256"],
+                        knowledge_corpus_sha256=knowledge_context["corpus_sha256"],
+                        knowledge_reference_count=len(knowledge_context["items"]))
     write_json(job / "manifest.json", manifest)
     try:
         if channel:
@@ -197,7 +214,10 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
             with trace.span("planning"):
                 if workflow_config:
                     from .agentic.workflow import create_agentic_plan
-                    plan = create_agentic_plan(root, job, brief, channel, workflow_config)
+                    if knowledge_context is not None:
+                        plan = create_agentic_plan(root, job, brief, channel, workflow_config, knowledge_context=knowledge_context)
+                    else:
+                        plan = create_agentic_plan(root, job, brief, channel, workflow_config)
                 else:
                     plan = create_plan(brief, root / "prompts" / "v1" / "plan.md", args.model,
                                        channel=channel, job=job, max_output_tokens=args.max_output_tokens, execution_policy=policy)

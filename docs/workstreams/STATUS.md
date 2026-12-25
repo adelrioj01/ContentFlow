@@ -75,3 +75,12 @@ en comparaciones. Revisar cargo ElevenLabs. Mantener el vídeo privado.
 | 2026-12-24 | Wait Why | Voz API y render final privado verificados | Revisión editorial; no publicar |
 | 2026-12-24 | AI Engineering | Presupuesto estimado, cache, A/B 005 y replay rank real | Asset binding y evaluación controlada |
 | 2026-12-24 | AI Engineering | Asset binding determinista, contratos y plantillas; piloto 006 | Revisión visual y nueva validación v3 acotada |
+
+## Actualización 2026-12-25 — trabajo paralelo
+- Fase 4: muestra silenciosa stage-v2 de 24,5 s validada técnicamente; comparación completa stage-v2 y suite global bloqueadas por salida HTTPS inesperada de telemetría. No se repitieron. 80 ejecuciones sintéticas de ambos canales pasaron contratos. Informe de coste histórico estimado de 37 llamadas: USD 0,31762720, no factura ni coste total de producción. Revisión humana y benchmark completo pendientes.
+- Fase 5: MCP local allowlist, cliente/servidor stdio y descubrimiento verificados; sin herramientas externas activadas.
+- Fase 6: recuperación BM25 por canal y planning opt-in; dev local 27/27 y portable 21/21, challenge local 6/10 y portable 4/8, sin LLM real.
+- Fase 7: especificación Docker planning-only, daemon no disponible, sin despliegue cloud.
+- Fase 8: consulta operativa local por canal, sin autenticación multiusuario ni dashboard.
+- Fase 9: arquitectura/ADRs, caso de estudio y metodología académica redactados con limitaciones explícitas.
+- Sin nuevos gastos API, publicación ni contratación de infraestructura. Ver README para enlaces.

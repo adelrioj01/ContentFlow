@@ -14,10 +14,14 @@ const storyLayerSchema = z.object({
   height: size,
   endX: unit.optional(),
   endY: unit.optional(),
+  presentation: z.literal('portrait').optional(),
+  contactShadow: unit.optional(),
+  revealAtWord: z.number().int().min(1).optional(),
 }).refine((layer) =>
   Math.max(layer.x, layer.endX ?? layer.x) + layer.width <= 1 + 1e-9 &&
   Math.max(layer.y, layer.endY ?? layer.y) + layer.height <= 1 + 1e-9,
-  'Story layers must fit inside the frame at both ends of a move');
+  'Story layers must fit inside the frame at both ends of a move')
+  .refine((layer) => !(layer.presentation && layer.contactShadow !== undefined), 'A framed portrait is not a grounded stage object');
 
 const wordTimingSchema = z.object({
   word: z.string().trim().min(1).refine((word) => word.split(/\s+/).length === 1),
@@ -27,10 +31,11 @@ const wordTimingSchema = z.object({
 
 const visualTemplate = z.enum(['phone', 'products', 'receipts', 'conversation', 'calendar', 'ledger', 'reaction', 'payoff']);
 const graphicSchema = z.object({
-  kind: z.enum(['phone', 'receipts', 'calendar', 'ledger']),
+  kind: z.enum(['phone', 'receipts', 'calendar', 'ledger', 'stack', 'bricks']),
   x: unit, y: unit, width: size, height: size,
   count: z.number().int().min(1).max(3).default(1),
-  labels: z.array(z.object({label: z.string().min(1).max(28), value: z.string().min(1).max(18)})).max(3).default([]),
+  labels: z.array(z.object({label: z.string().min(1).max(28), value: z.string().min(1).max(18), revealAtWord: z.number().int().min(1).optional()})).max(3).default([]),
+  countRevealAtWord: z.number().int().min(1).optional(),
 }).refine((g) => g.x + g.width <= 1 + 1e-9 && g.y + g.height <= 1 + 1e-9, 'Graphic must fit in frame');
 
 export const sceneSchema = z.object({
@@ -59,6 +64,12 @@ export const sceneSchema = z.object({
     if (scene.wordTimings.some((mark, i) => mark.end > scene.durationSeconds + 1e-9 || (i > 0 && mark.start < scene.wordTimings![i - 1].end))) {
       ctx.addIssue({code: 'custom', message: 'Word timings must be ordered, non-overlapping and inside the scene'});
     }
+  }
+  const wordCount = scene.caption?.trim().split(/\s+/).length ?? 0;
+  const cues = [...(scene.layers ?? []).map((layer) => layer.revealAtWord),
+    ...(scene.graphic?.labels ?? []).map((row) => row.revealAtWord), scene.graphic?.countRevealAtWord];
+  if (cues.some((cue) => cue !== undefined && cue > wordCount)) {
+    ctx.addIssue({code: 'custom', message: 'Visual reveal cues must refer to an existing caption word'});
   }
 });
 

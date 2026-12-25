@@ -21,3 +21,6 @@ Continuamos ContentFlow — Cloud & Infrastructure. Lee docs/workstreams/
 README.md, STATUS.md y cloud-infrastructure.md. Diseña únicamente las
 opciones justificadas por métricas; no contrates infraestructura ni migres
 el pipeline sin haber validado la fase 4 y obtenido aprobación.
+
+## Incremento paralelo 2026-12-25
+Fase 7: Dockerfile.planning y contexto allowlist, sin daemon disponible ni prueba de build. No se ha desplegado infraestructura.

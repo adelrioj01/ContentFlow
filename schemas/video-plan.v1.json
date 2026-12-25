@@ -66,6 +66,19 @@
           "minLength": 1,
           "title": "Value",
           "type": "string"
+        },
+        "revealAtWord": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revealatword"
         }
       },
       "required": [
@@ -250,7 +263,9 @@
             "phone",
             "receipts",
             "calendar",
-            "ledger"
+            "ledger",
+            "stack",
+            "bricks"
           ],
           "title": "Kind",
           "type": "string"
@@ -293,6 +308,19 @@
           "maxItems": 3,
           "title": "Labels",
           "type": "array"
+        },
+        "countRevealAtWord": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Countrevealatword"
         }
       },
       "required": [
@@ -365,6 +393,46 @@
           ],
           "default": null,
           "title": "Endy"
+        },
+        "presentation": {
+          "anyOf": [
+            {
+              "const": "portrait",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Presentation"
+        },
+        "contactShadow": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Contactshadow"
+        },
+        "revealAtWord": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revealatword"
         }
       },
       "required": [

@@ -22,3 +22,6 @@ Continuamos ContentFlow — Individual Study. Lee docs/workstreams/README.md,
 STATUS.md y individual-study.md; identifica la propuesta académica vigente
 y conecta el trabajo realizado con sus objetivos de aprendizaje. Prepara
 metodología y documentación verificables, sin inventar resultados.
+
+## Incremento paralelo 2026-12-25
+Ver docs/individual-study-methodology.md. Usar challenge de recuperación 6/10 como límite explícito; datos observacionales de retención y evaluación independiente pendientes.

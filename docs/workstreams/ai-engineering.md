@@ -32,3 +32,6 @@ docs/workstreams/README.md, STATUS.md y ai-engineering.md del repositorio
 integrado. Verifica el estado real y continúa desde la siguiente decisión;
 no vuelvas a implementar fases ya existentes ni lances pruebas de pago
 indiscriminadamente.
+
+## Incremento paralelo 2026-12-25
+Fases 4–6: ver los informes 007, MCP y knowledge en docs. Comparar stage-v2 completo y revisar calidad independientemente antes de cerrar fase 4; suite global no verificada por bloqueo de telemetría.

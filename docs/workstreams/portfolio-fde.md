@@ -22,3 +22,6 @@ Continuamos ContentFlow — Portfolio & FDE. Lee docs/workstreams/README.md,
 STATUS.md y portfolio-fde.md. Construye el caso de estudio a partir del
 código y resultados verificables; explica las competencias demostradas y
 lo que aún falta sin inventar evidencia.
+
+## Incremento paralelo 2026-12-25
+Ver docs/portfolio-case-study.md y docs/architecture-and-decisions.md. Distinguir estimaciones, resultados simulados y evidencias reales; no declarar un ganador del A/B.

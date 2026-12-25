@@ -121,3 +121,6 @@ For other platforms, use the existing shared ContentFlow workflow with the corre
 - Final English proper names and any additional name for an unnamed recurring supporting character.
 - Destination platforms, authorized English-channel accounts and first release date. No existing Spanish-channel destination should receive English-channel publications without explicit authorization.
 - Distribution or repository inclusion of any media asset whose rights, provenance or necessity remain unclear.
+
+## Experimental private stage-v2 composition
+Use grounded full-body poses with contact shadows and consistent product/table placement; prefer eye-line-aware framing. Reveal prices, counts and arithmetic on their narration caption cues rather than showing the final answer in advance. These cues use estimated caption timing, not verified speech alignment; validate on the final voiced cut. The 24.5-second silent sample is technical evidence only, not a released or approved full video. Preserve original artwork, unresolved asset restrictions, and the human approval gate.

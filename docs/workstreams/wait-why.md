@@ -33,3 +33,6 @@ STATUS.md y wait-why.md y la guía de canal en channels/wait-why.md. Consulta
 los episodios y assets originales de mi-canal que ya están autorizados.
 Prepara el siguiente episodio sin cambiar personajes ni voz; pide aprobación
 solo en los hitos editoriales y de publicación.
+
+## Incremento paralelo 2026-12-25
+Stage-v2: muestra silenciosa de 24,5 segundos validada; no se completó el par de vídeos y no se autoriza publicación. Mantener el guion aprobado y revisar la versión exacta antes de voz o release.

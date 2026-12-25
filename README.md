@@ -154,7 +154,7 @@ python -m unittest discover -s tests -v
 bun run check
 ```
 
-Phase 1 supports continuous narration and scales scene durations to measured audio length. Caption timing is estimated, not word-aligned. The LLM baseline uses provided source notes; it does not independently verify sources or search the web. The optional phase-2 agentic workflow implements bounded creative review loops and heuristic scores. Phase 3 adds the paired evaluation harness, real signal diagnostics and optional sampled-frame review. Calibrated live benchmark results, full audiovisual review/repair, RAG, MCP adapters, cloud scheduling and automatic publication remain future work. See the production guide and skills for target contracts.
+Phase 1 supports continuous narration and scales scene durations to measured audio length. Caption timing is estimated, not word-aligned. The LLM baseline uses provided source notes; it does not independently verify sources or search the web. The optional phase-2 agentic workflow implements bounded creative review loops and heuristic scores. Phase 3 adds the paired evaluation harness, real signal diagnostics and optional sampled-frame review. Phase 4 has preliminary live paired planning and private audiovisual evidence; independent quality judgments, validated retention and full stage-v2 A/B remain outstanding. Phases 5–9 have bounded local foundations; cloud scheduling and automatic publication remain out of scope. See the production guide and skills for target contracts.
 
 The previous branch based on MoneyPrinterTurbo is historical third-party-derived work; the current pipeline uses the existing ContentFlow Remotion implementation.
 
@@ -167,3 +167,19 @@ Consulta [las seis líneas de trabajo](docs/workstreams/README.md) y el
 [estado compartido](docs/workstreams/STATUS.md) antes de iniciar trabajo en
 una conversación de ContentFlow. Todas las líneas usan este repositorio y
 las mismas guías, sin duplicar la arquitectura.
+
+## Local engineering increments (phases 4–9)
+- [Phase 4: visual staging v2](docs/phase4-visual-composition-007.md) and [evaluation hardening](docs/phase4-evaluation-hardening-007.md): cue-based composition, masked render review, routing replay and cost reconciliation.
+- [Phase 5: MCP foundations](docs/phase5-mcp-foundations.md): local allowlisted stdio tool server; no automatic agent tool selection.
+- [Phase 6: knowledge foundations](docs/phase6-knowledge-foundations.md): channel-scoped lexical retrieval, optional planning context and retrieval evals.
+- [Phase 7: planning container](docs/phase7-local-portability.md): Docker specification only, build not verified.
+- [Phase 8: local operations](docs/phase8-local-operations.md): channel-scoped operator report (not a hosted dashboard).
+- [Architecture decisions](docs/architecture-and-decisions.md), [portfolio case study](docs/portfolio-case-study.md), [academic methodology](docs/individual-study-methodology.md).
+
+Local usage without provider generation:
+```bash
+python -m contentflow.tooling.mcp_client --channel wait-why --max-assets 3
+python -m contentflow.knowledge eval --public-only
+python -m contentflow.operations --channel wait-why
+```
+All existing release approvals remain required. These commands do not publish or purchase infrastructure.

@@ -101,3 +101,6 @@ local asset resolution, bounded visual templates and paired silent rendering
 from the already saved real plans without new provider requests. The prior
 agentic creative rejection is preserved; technical render is not editorial
 approval or evidence of equivalent quality.
+
+## Parallel increment (2026-12-24/25)
+See [stage-v2 visual composition](phase4-visual-composition-007.md) and [evaluation hardening](phase4-evaluation-hardening-007.md). The bounded 24.5-second sample passed technical validation; the full paired stage-v2 render and global suite were blocked by an unexpected telemetry egress policy rejection. No bypass or new paid requests. Phase 4 is not closed; preserve the earlier full stage-v1 private evidence and obtain independent editorial reviews before further release decisions.

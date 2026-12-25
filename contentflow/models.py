@@ -51,6 +51,10 @@ class StoryLayer(Contract):
     height: Size
     endX: Unit | None = None
     endY: Unit | None = None
+    presentation: Literal["portrait"] | None = None
+    # Position of the contact plane, relative to the layer's height.
+    contactShadow: Unit | None = None
+    revealAtWord: int | None = Field(default=None, ge=1)
 
     _validate_image = field_validator("image")(asset_path)
 
@@ -59,23 +63,29 @@ class StoryLayer(Contract):
         if (max(self.x, self.endX if self.endX is not None else self.x) + self.width > 1 + 1e-9
                 or max(self.y, self.endY if self.endY is not None else self.y) + self.height > 1 + 1e-9):
             raise ValueError("story layers must fit inside the frame at both ends of a move")
+        if self.presentation and self.contactShadow is not None:
+            raise ValueError("a framed portrait is not a grounded stage object")
         return self
 
 
 class GraphicLabel(Contract):
     label: Annotated[str, StringConstraints(min_length=1, max_length=28)]
     value: Annotated[str, StringConstraints(min_length=1, max_length=18)]
+    # One-based caption word whose appearance supports this exact label.
+    # Old plans omit the cue and retain their original immediate display.
+    revealAtWord: int | None = Field(default=None, ge=1)
 
 
 class StoryGraphic(Contract):
     """Bound, deterministic graphic; no generated media or arbitrary HTML."""
-    kind: Literal["phone", "receipts", "calendar", "ledger"]
+    kind: Literal["phone", "receipts", "calendar", "ledger", "stack", "bricks"]
     x: Unit
     y: Unit
     width: Size
     height: Size
     count: int = Field(default=1, ge=1, le=3)
     labels: list[GraphicLabel] = Field(default_factory=list, max_length=3)
+    countRevealAtWord: int | None = Field(default=None, ge=1)
 
     @model_validator(mode="after")
     def check_bounds(self):
@@ -125,6 +135,12 @@ class Scene(Contract):
                 if item.start < previous_end or item.end > self.durationSeconds + 1e-9:
                     raise ValueError("word timings must be ordered, non-overlapping and inside the scene")
                 previous_end = item.end
+        cues = [item.revealAtWord for item in self.layers or ()]
+        if self.graphic:
+            cues.extend(item.revealAtWord for item in self.graphic.labels)
+            cues.append(self.graphic.countRevealAtWord)
+        if any(cue is not None and (not self.caption or cue > len(self.caption.split())) for cue in cues):
+            raise ValueError("visual reveal cues must refer to an existing caption word")
         return self
 
 
