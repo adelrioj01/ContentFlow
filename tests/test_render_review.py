@@ -121,6 +121,57 @@ class RenderReviewTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "silent vertical"):
             self.prepare()
 
+    def add_routed_fixture(self, mode="live"):
+        # Test-only mock records: these do not represent real provider calls
+        # or decodable renders.
+        third = "agentic_routed"
+        shutil.copytree(self.source / "agentic", self.source / third)
+        shutil.copytree(self.run / "agentic", self.run / third)
+        plan = self.source / third / "plan.json"
+        video = self.run / third / "video.mp4"
+        video.write_bytes(b"routed fixture")
+        entry = dict(self.summary["arms"]["agentic"],
+                     source_file=str(plan.relative_to(self.root)), source_sha256=sha256_file(plan),
+                     video_bytes=video.stat().st_size, video_sha256=sha256_file(video))
+        self.summary["arms"][third] = entry
+        for arm in self.summary["arms"]:
+            path = self.source / arm / "result.json"
+            original = json.loads(path.read_text(encoding="utf-8"))
+            original.update(mode=mode, arm=arm)
+            path.write_text(json.dumps(original), encoding="utf-8")
+        self.write_summary()
+
+    def test_triple_complete_reviewers_only_and_no_publication(self):
+        self.add_routed_fixture()
+        self.prepare()
+        manifest = (self.output / "reviewer/manifest.json").read_text(encoding="utf-8")
+        self.assertNotIn("agentic_routed", manifest)
+        rates = self.rates()
+        self.assertEqual(len(rates), 3)
+        incomplete = [dict(rate, reviewer_id="editor-2") for rate in rates[:2]]
+        result = self.summarize(rates + incomplete)
+        self.assertEqual(result["complete_reviewer_triples"], 1)
+        self.assertEqual(result["incomplete_reviewer_triples"], 1)
+        self.assertEqual(result["mean_paired_delta_routed_minus_agentic"], 15)
+        self.assertEqual(result["mean_paired_delta_routed_minus_baseline"], 30)
+        self.assertFalse(result["publication_authorized"])
+        self.assertFalse(result["production_quality_proven"])
+        self.assertEqual(result["source_creative_statuses"]["agentic_routed"], "blocked")
+
+    def test_triple_rejects_simulated_source_and_changed_third_cut(self):
+        self.add_routed_fixture(mode="simulated")
+        with self.assertRaisesRegex(ValueError, "live source records"):
+            self.prepare()
+        for arm in self.summary["arms"]:
+            path = self.source / arm / "result.json"
+            original = json.loads(path.read_text(encoding="utf-8"))
+            original["mode"] = "live"
+            path.write_text(json.dumps(original), encoding="utf-8")
+        self.prepare()
+        (self.output / "reviewer/cut-c.mp4").write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "digest mismatch"):
+            self.summarize(self.rates())
+
 
 if __name__ == "__main__":
     unittest.main()
