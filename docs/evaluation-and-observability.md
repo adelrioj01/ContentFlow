@@ -157,3 +157,45 @@ Policy sources (accessed for this migration; verify again at release):
 - TikTok [community guidelines](https://www.tiktok.com/community-guidelines/en/), [AI-generated content](https://support.tiktok.com/en/using-tiktok/creating-videos/ai-generated-content), [copyrighted sounds](https://support.tiktok.com/en/log-in-troubleshoot/troubleshooting/a-sound-was-removed-from-my-video).
 
 Disclosure rules differ by platform. The gate conservatively requires a label for realistic synthetic audio/visuals where the platform's guidance applies; even fictional art requires a recorded decision. Policies can change, and the gate cannot establish ownership, clearance, factual accuracy or actual platform compliance from unverified declarations. No automated publishing integration exists; the publish skill requires the gate for any future provider or explicitly authorized operator.
+
+## 2026-12-25: three-arm routing wiring benchmark
+
+The existing paired runner has an explicit, fixture-only `--compare-routing`
+mode. It uses the same case, resolved brief, prompts, metrics, request
+limits and seeded execution order for direct baseline, fixed-model agentic
+and rank-routed agentic planning. The fixture records selected synthetic
+model labels; only the rank role selects `fixture-routed-rank`, while
+every other role selects `fixture`. No provider is contacted, token usage
+and cost estimates remain unknown, and no human review packet or judge
+score is manufactured. The option rejects live runs and custom providers
+before creating any output. Existing paired behavior remains available.
+
+```bash
+python -m contentflow.evals run --dataset evals/datasets/briefs.v1.jsonl --split all --compare-routing
+python -m contentflow.evals run --dataset evals/datasets/wait-why.v1.jsonl --split all --compare-routing
+```
+
+Actual offline regression, 2026-12-25:
+
+| Dataset | Direct | Fixed agentic | Rank-routed agentic |
+|---|---:|---:|---:|
+| AInsider synthetic briefs (36) | 36/36 | 36/36 | 36/36 |
+| Wait Why synthetic briefs (4) | 4/4 | 4/4 | 4/4 |
+| Total | 40/40 | 40/40 | 40/40 |
+
+Across 120 simulated plans, 520 fixture ledger entries were checked;
+40 rank entries selected the alternate label and none of the remaining
+entries used it. No model selections mismatched the expected arm.
+Reports (ignored local outputs): `out/evals/three-arm-fixture-briefs-20261225-170632`
+and `out/evals/three-arm-fixture-wait-why-20261225-170632`.
+Two dedicated tests passed, including live/custom-provider refusal.
+These are wiring/contract results, not proof of actual model routing,
+editorial quality, cost savings or improved latency.
+
+For a future real three-arm experiment, first expand the isolated rank
+replay across distinct briefs and validate rates, model availability and
+funding. Preselect matched cases from both channels; keep cache/web
+research off, preserve failures and distinguish internal gate metrics from
+independent blinded assessments. Extend the existing paired review contract
+to three candidates before enabling paid three-arm execution. No new provider
+requests, renders or publication are authorized by the fixture result.
