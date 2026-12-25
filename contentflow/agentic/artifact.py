@@ -6,7 +6,7 @@ import subprocess
 from fractions import Fraction
 from pathlib import Path
 
-from ..media import probe
+from ..media import media_environment, probe
 from ..models import VideoPlan
 
 
@@ -36,7 +36,7 @@ def review_artifact(path: Path, plan: VideoPlan, expect_audio: bool) -> dict:
         if not math.isfinite(duration) or abs(duration - expected) > 0.5:
             blockers.append("duration_mismatch")
         decoded = subprocess.run(["ffmpeg", "-v", "error", "-xerror", "-i", str(path),
-                                  "-f", "null", "-"], capture_output=True, timeout=300)
+                                  "-f", "null", "-"], capture_output=True, timeout=300, env=media_environment())
         if decoded.returncode:
             blockers.append("decode_failure")
     except (OSError, ValueError, KeyError, TypeError, ZeroDivisionError, subprocess.SubprocessError):
