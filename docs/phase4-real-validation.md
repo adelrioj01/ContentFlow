@@ -124,7 +124,10 @@ See [stage-v2 visual composition](phase4-visual-composition-007.md) and [evaluat
   launches FFmpeg and the local Python MCP subprocess. No explicit Visual
   Studio telemetry reference was found in the inspected project source.
   These observations do not identify the process responsible for the
-  reported HTTPS connection. No telemetry was sent deliberately, no
+  reported HTTPS connection. Read-only access to the Sysmon, DNS Client
+  Operational and Security event log inventories was denied with
+  UnauthorizedAccessException; no historical connection attribution was
+  possible through those logs. No telemetry was sent deliberately, no
   security settings were modified, and the blocked commands were not retried.
 - Render-pair reports are now created before execution with both arms
   pending, then atomically checkpointed at binding, rendering and checking.
