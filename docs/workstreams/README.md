@@ -46,3 +46,7 @@ La organización de conversaciones es lógica y documental. Crear/renombrar los
 chats reales requiere la interfaz de conversaciones del proyecto si no está
 disponible una herramienta de gestión. No dar por creados chats que solo tengan
 documentos de contexto.
+
+## Seleccionar protocolo
+
+Para producir un vídeo, leer [producción común](../workflows/production-common.md) y elegir [asistido](../workflows/production-assisted.md), [autónomo](../workflows/production-agentic.md) o híbrido creativo (combinación documentada en el protocolo común). Para progresar la arquitectura, seguir [desarrollo de ingeniería](../workflows/engineering-development.md). Los chats comparten repositorio y contratos; no se ha creado un segundo pipeline. No confundir el modo híbrido de producción con el despliegue híbrido nube/local.

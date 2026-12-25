@@ -35,3 +35,7 @@ indiscriminadamente.
 
 ## Incremento paralelo 2026-12-25
 Fases 4–6: ver los informes 007, MCP y knowledge en docs. Comparar stage-v2 completo y revisar calidad independientemente antes de cerrar fase 4; suite global no verificada por bloqueo de telemetría.
+
+## Protocolo permanente
+
+Usa el [protocolo de desarrollo de ingeniería](../workflows/engineering-development.md) y STATUS.md. Preserva el flujo asistido y los handoffs con el flujo autónomo; no migrar a cloud por el mero uso de APIs.

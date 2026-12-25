@@ -36,3 +36,7 @@ solo en los hitos editoriales y de publicación.
 
 ## Incremento paralelo 2026-12-25
 Stage-v2: muestra silenciosa de 24,5 segundos validada; no se completó el par de vídeos y no se autoriza publicación. Mantener el guion aprobado y revisar la versión exacta antes de voz o release.
+
+## Protocolo permanente de vídeo original
+
+Lee [producción común](../workflows/production-common.md), elige [asistido](../workflows/production-assisted.md), [autónomo](../workflows/production-agentic.md) o híbrido creativo y conserva la guía editorial del canal. Para arrancar: «Produce un vídeo original para Wait Why en modo asistido/autónomo/híbrido creativo. Empieza por cinco ideas originales según los protocolos». No reiniciar un episodio ya empezado ni cambiar el modo de un benchmark sin registrar el cambio.

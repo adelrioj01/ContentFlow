@@ -183,3 +183,12 @@ python -m contentflow.knowledge eval --public-only
 python -m contentflow.operations --channel wait-why
 ```
 All existing release approvals remain required. These commands do not publish or purchase infrastructure.
+
+## Protocolos de producción e ingeniería
+
+- [Producción común](docs/workflows/production-common.md): reglas compartidas, elección de modo y handoffs híbridos creativos.
+- [Modo asistido](docs/workflows/production-assisted.md): ChatGPT/Codex y componentes locales.
+- [Modo autónomo](docs/workflows/production-agentic.md): Python/LangGraph y APIs independientes, todavía en validación.
+- [Desarrollo de ingeniería](docs/workflows/engineering-development.md): roadmap, evidencia, costes, seguridad y coordinación.
+
+El modo de producción es independiente del despliegue. Los tres modos pueden usar la producción local; el modo híbrido creativo no implica desplegar infraestructura cloud.

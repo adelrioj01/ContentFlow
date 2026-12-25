@@ -91,3 +91,9 @@ en comparaciones. Revisar cargo ElevenLabs. Mantener el vídeo privado.
 - Fase 4: inspección confirmó 746 fotogramas parciales del baseline stage-v2, sin MP4 final ni segundo brazo. Origen de la conexión HTTPS aún no atribuido; no repetir comandos bloqueados ni modificar controles. Nuevo checkpoint de estado del par y minimización de credenciales para subprocesos multimedia; 3 tests nuevos locales con procesos simulados aprobados. Ver [auditoría y límites](../phase4-real-validation.md#2026-12-25-independent-ci-verification-and-interrupted-render-hardening).
 - Configuración presente (solo presencia): OpenAI key/model, ElevenLabs key y voz Wait Why; falta voz específica AInsider. Saldo real no comprobado; sin gasto nuevo.
 - Próximo paso: atribución/autorización del render local y evaluación editorial ciega del par stage-v1 ya existente. Preparar nuevos briefs de ambos canales sin gasto ni publicación hasta completar los gates. Mantener el PR en borrador.
+
+## 2026-12-25 — Protocolos de trabajo versionados
+
+- [Producción común](../workflows/production-common.md), [asistida](../workflows/production-assisted.md), [autónoma](../workflows/production-agentic.md) y [desarrollo de ingeniería](../workflows/engineering-development.md).
+- El modo híbrido creativo combina etapas y registra handoffs, sin crear otro pipeline. No implica migrar a la nube. Las vías asistida y autónoma comparten contratos, recursos, gates y estado; el flujo autónomo sigue en validación.
+- Cambio exclusivamente documental: no activa APIs, no modifica el renderer ni autoriza gastos, publicaciones o nuevos despliegues. Mantener el modo y los hitos ya acordados para los episodios en curso.

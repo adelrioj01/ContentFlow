@@ -22,3 +22,7 @@ Continuamos ContentFlow — AInsider. Lee docs/workstreams/README.md,
 STATUS.md y ainsider.md, además de la guía editorial del canal. Prepara la
 producción del siguiente vídeo con el flujo vigente y aprobación humana.
 No mezcles la identidad de Wait Why ni cambies la arquitectura sin necesidad.
+
+## Protocolo permanente de vídeo original
+
+Lee [producción común](../workflows/production-common.md), elige [asistido](../workflows/production-assisted.md), [autónomo](../workflows/production-agentic.md) o híbrido creativo y conserva la guía editorial del canal. Verifica específicamente la configuración de voz AInsider. Para arrancar: «Produce un vídeo original para AInsider en el modo elegido y según los protocolos. Empieza por cinco ideas originales».
