@@ -123,3 +123,9 @@ en comparaciones. Revisar cargo ElevenLabs. Mantener el vídeo privado.
 
 - CI of `6035b6e62340b333772f07d0c7b38dafd7d100dc` succeeded ([run 51864935289](https://github.com/adelrioj01/ContentFlow/actions/runs/51864935289)): 202 tests run, 201 passed, one skipped; Python benchmarks and TypeScript checks passed. This is offline Ubuntu CI, not authorization or Windows rendering evidence.
 - Official platform support route verified: https://help.openai.com/es-es/articles/6614161-how-can-i-contact-support . Original policy alert/decision ID still unavailable; no case submitted, no private data transmitted, no render attempted. Security owner review remains required; no policy changes.
+
+## 2026-12-26 - Recovered later telemetry rejection
+
+- User recovered the literal subsequent integrated-test auto-review rejection: HTTPS to `dc.services.visualstudio.com`, unknown payload and no explicit egress consent. Initial render alert remains incomplete; the later session ID is not a security incident ID. Microsoft documents the destination as Application Insights telemetry. No process or transmission result established.
+- Read-only dependency search: 20,110 text source/configuration files inspected, no matching hostname or Application Insights SDK string; native binaries, dynamic code and host processes are not excluded by this evidence. No network probe, render, blocked-suite retry or policy change.
+- [Runbook update](../render-egress-recovery.md): retain HOLD and request owner disposition plus diagnostic scope with no external data transfer. Episode remains prepared; no new spend or publication.

@@ -75,3 +75,31 @@ not validated. No new paid API calls, asset changes or publication.
 References (context, not authorization):
 - Remotion browser executable: https://www.remotion.dev/docs/browser-executable
 - Microsoft Sysmon: https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon
+
+## 2026-12-26 update: later rejection recovered
+
+The user supplied a literal excerpt of the subsequent auto-review rejection
+for polling the local integrated test suite (session 20372). It identifies
+`dc.services.visualstudio.com` and describes an unknown HTTPS payload with
+no explicit authorization. This is separate from the initial interrupted
+render whose full alert is still unavailable. Session 20372 is not an incident
+ID. No originating process or actual payload is known. The full supplied
+excerpt is preserved locally in an ignored evidence file.
+
+Microsoft identifies the hostname as a public-cloud Application Insights
+telemetry endpoint on TCP 443 (see
+https://learn.microsoft.com/en-us/azure/azure-monitor/fundamentals/azure-monitor-network-access).
+The vendor identity does not establish data safety or authorize egress.
+A read-only literal search of 20,110 local text source/configuration files
+(79 project files, 12,779 Node dependency files and 7,252 Python dependency
+files) found no matching Application Insights hostname or SDK identifier
+among the searched strings. Binary code, dynamically constructed strings,
+excluded cache directories, and host processes were outside the search;
+negative static evidence is not attribution. No renderer or blocked suite
+was launched, no endpoint contacted, and no policy was changed.
+
+Request security-owner review of both incidents, process attribution and
+explicit scoped permission for a diagnostics-only silent synthetic fixture
+under existing controls with no external data transfer. Do not treat
+permission to render as consent to send unknown telemetry. Until the owner
+provides a disposition, HOLD remains active.
