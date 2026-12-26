@@ -129,3 +129,8 @@ en comparaciones. Revisar cargo ElevenLabs. Mantener el vídeo privado.
 - User recovered the literal subsequent integrated-test auto-review rejection: HTTPS to `dc.services.visualstudio.com`, unknown payload and no explicit egress consent. Initial render alert remains incomplete; the later session ID is not a security incident ID. Microsoft documents the destination as Application Insights telemetry. No process or transmission result established.
 - Read-only dependency search: 20,110 text source/configuration files inspected, no matching hostname or Application Insights SDK string; native binaries, dynamic code and host processes are not excluded by this evidence. No network probe, render, blocked-suite retry or policy change.
 - [Runbook update](../render-egress-recovery.md): retain HOLD and request owner disposition plus diagnostic scope with no external data transfer. Episode remains prepared; no new spend or publication.
+
+## 2026-12-26 - Native telemetry inspection and synthetic diagnostic preparation
+
+- 89 native binaries inspected read-only, with separate checks of FFmpeg, ffprobe and Chrome. No exact telemetry destination found; one package-name string in Bun is not process attribution. Application log metadata query denied. No network probe or blocked command repeated.
+- Frozen local synthetic diagnostic props: 5 s, 150 frames, no private assets or audio; schema and frame count passed offline. The diagnostic has not run and is held pending official security disposition. See [runbook](../render-egress-recovery.md). No expense, policy changes or publication.

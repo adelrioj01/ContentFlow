@@ -103,3 +103,29 @@ explicit scoped permission for a diagnostics-only silent synthetic fixture
 under existing controls with no external data transfer. Do not treat
 permission to render as consent to send unknown telemetry. Until the owner
 provides a disposition, HOLD remains active.
+
+## 2026-12-26 update: native inspection and diagnostic fixture
+
+Read-only binary inspection searched ASCII and UTF-16LE literals in 89
+executables/native libraries (509,174,697 bytes), followed by direct checks
+of existing FFmpeg, ffprobe and Chrome fingerprints. No exact destination
+or Application Insights host was found. Bun contained one generic string,
+`applicationinsights-native-metrics`, in a list of package names; this is
+not evidence of an active SDK, network connection or attribution. The
+separate Application event-log metadata query was denied; previously denied
+security logs were not retried. No network probe or media process launched.
+
+An asset-free synthetic VideoPlan is now frozen locally at
+`out/security/render-egress-20261224/synthetic-diagnostic-props.json`:
+five seconds, two scenes, 150 frames at 30 fps, no audio or external assets.
+Schema and frame accounting validated offline; no renderer invocation. The
+file is ignored, not a bypass, and is only for the already specified gated
+diagnostic after an authorized security disposition.
+
+OpenAI's published description of automatic review states that rejection
+can lead to a safer alternative or a request for direction and that review
+does not remove workspace restrictions:
+https://help.openai.com/es-es/articles/11369540-using-codex-with-your-chatgpt-plan .
+The official support channel is the remaining available escalation outside
+this thread; no policy edits, altered review mode, or support submission
+have been made. The endpoint remains unauthorized and the HOLD unchanged.
