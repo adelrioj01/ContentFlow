@@ -10,13 +10,13 @@ from unittest.mock import patch
 from contentflow.__main__ import ROOT, parser, run
 from contentflow.agentic.contracts import WorkflowConfig
 from contentflow.agentic.providers import BudgetExceeded, Reply, TransientProviderError
-from contentflow.agentic.workflow import PlanningRejected, create_agentic_plan, resume_agentic_plan
+from contentflow.agentic.workflow import PlanningRejected, build_bundle, create_agentic_plan, execute, resume_agentic_plan
 from contentflow.agentic.artifact import review_artifact
 from contentflow.channels import load_channel, resolve_brief
 from contentflow.models import VideoPlan
 
 CHANNEL = load_channel(ROOT, "ainsider")
-BRIEF = resolve_brief(json.loads((ROOT / "content/brief.ainsider.example.json").read_text()), CHANNEL)
+BRIEF = resolve_brief(json.loads((ROOT / "content/brief.ainsider.example.json").read_text(encoding="utf-8")), CHANNEL)
 
 
 def review(score=95, blockers=None):
@@ -58,11 +58,23 @@ class FakeProvider:
             result = {"headline": "Test headline", "narration": "Primera frase. Segunda frase.", "call_to_action": "Sigue aprendiendo", "claims": []}
         elif role == "script_review":
             result = review(99, ["Blocking issue"]) if count <= self.reject_script else review()
+            if schema.get("title") == "ScriptAssessment":
+                score = result.pop("score")
+                result |= {name: {"score": score, "evidence": "Test evidence"} for name in
+                           ("hook","clarity","grounding","pacing","payoff","brand_fit")}
         elif role == "visual":
             self.last_visual_payload = payload
             narration = "Changed" if self.invalid_visual and count == 1 else payload["approved_script"]["narration"]
             result = {"headline": "Test headline", "narration": narration, "scenes": [
                 {"title": "Hook", "body": "First", "caption": narration, "durationSeconds": 10}]}
+            if schema.get("title") == "VisualPlanDraft":
+                result = {"scenes":[{"beatId":999 if self.invalid_visual and count == 1 else beat["beatId"],
+                           "title":"Hook","body":"First","accent":"#B7FF3C","durationSeconds":10}
+                           for beat in payload["beats"]]}
+            elif schema.get("title") == "CreativePlanDraft":
+                result.pop("narration")
+                result["callToAction"] = "Follow"
+                result["scenes"][0]["accent"] = "#B7FF3C"
         elif role == "visual_review":
             result = review(60) if count <= self.reject_visual else review()
         else:
@@ -77,17 +89,40 @@ class GraphTests(unittest.TestCase):
     def generate(self, job, provider, **kwargs):
         return create_agentic_plan(ROOT, job, BRIEF, CHANNEL, self.config(**kwargs), provider)
 
+    def test_structured_wait_why_visual_contract_passes_template_ids(self):
+        class GroundableProvider(FakeProvider):
+            def complete(self, role, prompt, payload, schema):
+                if role=="visual" and schema.get("title")=="GroundableVisualPlanDraft":
+                    self.roles.append(role)
+                    self.last_visual_payload=payload
+                    self.assert_template_prompt = "local capabilities" in prompt
+                    return Reply(json.dumps({"scenes":[{"beatId":b["beatId"],"title":"Phone",
+                         "body":"Notification","durationSeconds":10,"accent":"#123456",
+                         "visualTemplate":"phone"} for b in payload["beats"]]}),100,50)
+                return super().complete(role,prompt,payload,schema)
+        channel=load_channel(ROOT,"wait-why")
+        brief=resolve_brief({"topic":"Fictional story","objective":"Explain"},channel)
+        provider=GroundableProvider()
+        with tempfile.TemporaryDirectory() as tmp:
+            job=Path(tmp)
+            plan=create_agentic_plan(ROOT,job,brief,channel,self.config(structured_visuals=True),provider)
+            self.assertTrue(provider.assert_template_prompt)
+            self.assertEqual(plan.scenes[0].visualTemplate,"phone")
+            self.assertFalse(plan.asset_references())
+            bundle=json.loads((job/"workflow.json").read_text(encoding="utf-8"))
+            self.assertEqual(bundle["plan_contract"],"visual-beats-v3")
+
     def test_graph_happy_path_with_deterministic_ranking(self):
         with tempfile.TemporaryDirectory() as tmp:
             job = Path(tmp)
             provider = FakeProvider()
             plan = self.generate(job, provider)
-            report = json.loads((job / "planning-report.json").read_text())
+            report = json.loads((job / "planning-report.json").read_text(encoding="utf-8"))
             self.assertEqual(provider.roles, ["ideas", "rank", "script", "script_review", "visual", "visual_review"])
             self.assertEqual(report["selected"]["id"], "second")
             self.assertEqual(plan.brandName, "AINSIDER")
             self.assertEqual(report["status"], "ready_for_render")
-            self.assertEqual(json.loads((job / "usage.json").read_text())["attempted_requests"], 6)
+            self.assertEqual(json.loads((job / "usage.json").read_text(encoding="utf-8"))["attempted_requests"], 6)
             self.assertTrue((job / "checkpoints.sqlite").is_file())
 
     def test_two_revision_loops_and_blocker_overrides_high_score(self):
@@ -114,6 +149,23 @@ class GraphTests(unittest.TestCase):
             self.assertEqual(provider.roles.count("visual"), 2)
             self.assertEqual(provider.roles.count("visual_review"), 1)
 
+    def test_visual_recovery_runs_only_visual_stages(self):
+        bundle = build_bundle(ROOT, BRIEF, CHANNEL, self.config())
+        bundle["recovery_initial_state"] = {
+            "status":"running","script":{"headline":"Test headline","narration":"Primera frase. Segunda frase.",
+                                           "call_to_action":"Follow","claims":[]},
+            "script_reviews":[{"score":90,"passed":True,"blocking_issues":[]}],
+            "script_attempts":1,"selected":{"id":"fixture"},"visual_attempts":0,
+        }
+        bundle["request_limit"] = 4
+        with tempfile.TemporaryDirectory() as tmp:
+            provider = FakeProvider()
+            plan = execute(Path(tmp), bundle, provider)
+            self.assertEqual(provider.roles, ["visual", "visual_review"])
+            self.assertEqual(plan.narration, "Primera frase. Segunda frase.")
+            usage = json.loads((Path(tmp)/"usage.json").read_text(encoding="utf-8"))
+            self.assertEqual(usage["max_requests"], 4)
+
     def test_checkpoint_resume_only_repeats_failed_node(self):
         with tempfile.TemporaryDirectory() as tmp:
             job = Path(tmp)
@@ -124,7 +176,7 @@ class GraphTests(unittest.TestCase):
             plan = resume_agentic_plan(job, next_provider)
             self.assertEqual(next_provider.roles, ["script_review", "visual", "visual_review"])
             self.assertEqual(plan.headline, "Test headline")
-            self.assertEqual(json.loads((job / "usage.json").read_text())["attempted_requests"], 7)
+            self.assertEqual(json.loads((job / "usage.json").read_text(encoding="utf-8"))["attempted_requests"], 7)
             third = FakeProvider()
             resume_agentic_plan(job, third)
             self.assertEqual(third.roles, [])
@@ -143,7 +195,7 @@ class GraphTests(unittest.TestCase):
             with self.assertRaises(PlanningRejected):
                 self.generate(Path(tmp), provider, max_script_revisions=0)
             self.assertNotIn("script_review", provider.roles)
-            report = json.loads((Path(tmp) / "planning-report.json").read_text())
+            report = json.loads((Path(tmp) / "planning-report.json").read_text(encoding="utf-8"))
             self.assertIn("Declared factual claim lacks a source ID.", report["script_reviews"][0]["blocking_issues"])
 
     def test_request_budget_survives_resume(self):
@@ -164,16 +216,16 @@ class GraphTests(unittest.TestCase):
             provider = FakeProvider()
             self.generate(job, provider, web_research=True)
             self.assertEqual(provider.roles[0], "web_research")
-            report = json.loads((job / "planning-report.json").read_text())
+            report = json.loads((job / "planning-report.json").read_text(encoding="utf-8"))
             self.assertEqual(report["evidence"][0]["url"], "https://example.com")
-            self.assertEqual(json.loads((job / "usage.json").read_text())["web_tool_calls"], 1)
+            self.assertEqual(json.loads((job / "usage.json").read_text(encoding="utf-8"))["web_tool_calls"], 1)
 
     def test_retry_attempt_counted(self):
         with tempfile.TemporaryDirectory() as tmp, patch("contentflow.agentic.providers.time.sleep"):
             provider = FakeProvider(transient_role="rank")
             self.generate(Path(tmp), provider)
             self.assertEqual(provider.roles.count("rank"), 2)
-            self.assertEqual(json.loads((Path(tmp) / "usage.json").read_text())["attempted_requests"], 7)
+            self.assertEqual(json.loads((Path(tmp) / "usage.json").read_text(encoding="utf-8"))["attempted_requests"], 7)
 
     def test_cli_plan_only_calls_agentic_without_voice_or_render(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"OPENAI_API_KEY": "test-key", "CONTENTFLOW_MODEL": "fake"}, clear=True):
@@ -185,7 +237,7 @@ class GraphTests(unittest.TestCase):
                 job = run(parser().parse_args(["--brief", str(ROOT / "content/brief.ainsider.example.json"), "--workflow", "agentic", "--plan-only"]), root)
             voice.assert_not_called()
             render.assert_not_called()
-            self.assertEqual(json.loads((job / "manifest.json").read_text())["status"], "planned")
+            self.assertEqual(json.loads((job / "manifest.json").read_text(encoding="utf-8"))["status"], "planned")
 
 
 class ArtifactTests(unittest.TestCase):
@@ -207,7 +259,7 @@ class ArtifactTests(unittest.TestCase):
             self.assertFalse(result["publication_authorized"])
 
     def test_technical_gate_rejects_missing_audio_and_wrong_resolution(self):
-        plan = VideoPlan.model_validate_json((ROOT / "content/example.json").read_text())
+        plan = VideoPlan.model_validate_json((ROOT / "content/example.json").read_text(encoding="utf-8"))
         duration = sum(round(scene.durationSeconds * 30) for scene in plan.scenes) / 30
         with patch("contentflow.agentic.artifact.probe", return_value={"format": {"duration": duration}, "streams": [
             {"codec_type": "video", "width": 720, "height": 1280, "avg_frame_rate": "30/1"}]}), patch("contentflow.agentic.artifact.subprocess.run") as decode:

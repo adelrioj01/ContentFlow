@@ -7,6 +7,14 @@ from ..agentic.providers import Reply
 
 
 class FixtureProvider:
+    def __init__(self, config=None):
+        self.config = config
+
+    def request_spec(self, role, *args):
+        # Record the selected synthetic model label, without inventing token
+        # usage, rates, cache hits or real provider behavior.
+        return {"model": self.config.model_for(role)} if self.config else {}
+
     def complete(self, role, prompt, payload, schema):
         brief = payload["brief"]
         english = brief.get("language", "").lower().split("-")[0] == "en"
@@ -21,6 +29,14 @@ class FixtureProvider:
                       "brandName": brief["brand_name"], "brandTagline": brief["brand_tagline"], "handle": brief["handle"],
                       "scenes": [{"title": "Synthetic example" if english else "Ejemplo sintético", "body": "Integration test" if english else "Prueba de integración",
                                   "durationSeconds": brief["target_duration_seconds"], "caption": narration}]}
+            if schema.get("title") == "VisualPlanDraft":
+                result = {"scenes":[{"beatId":beat["beatId"],"title":"Synthetic",
+                          "body":"Integration test","accent":"#B7FF3C",
+                          "durationSeconds":brief["target_duration_seconds"]/len(payload["beats"])}
+                          for beat in payload["beats"]]}
+            elif schema.get("title") == "CreativePlanDraft":
+                result = {"headline": headline, "callToAction": "Follow",
+                          "scenes": [scene | {"accent": "#B7FF3C"} for scene in result["scenes"]]}
         elif role == "ideas":
             result = {"candidates": [{"id": f"fixture-{i}", "angle": f"Fixture {i}", "hook": "Fixture hook",
                                       "payoff": "Fixture payoff", "visual_direction": "Fixture visual"}
@@ -33,6 +49,10 @@ class FixtureProvider:
             result = {"headline": headline, "narration": narration, "call_to_action": "Follow" if english else "Sígueme para más", "claims": []}
         elif role in {"script_review", "visual_review"}:
             result = {"score": 100, "blocking_issues": [], "improvements": [], "rationale": "Routing fixture, not a quality score"}
+            if schema.get("title") == "ScriptAssessment":
+                result.pop("score")
+                result |= {name: {"score":100,"evidence":"Synthetic fixture"} for name in
+                           ("hook","clarity","grounding","pacing","payoff","brand_fit")}
         else:
             raise ValueError(f"Unknown fixture role: {role}")
         return Reply(json.dumps(result, ensure_ascii=False))

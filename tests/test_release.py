@@ -31,7 +31,7 @@ class ReleaseGate(unittest.TestCase):
                 self.assertTrue(result["publication_ready"])
                 self.assertFalse(result["publication_authorized"])
                 self.assertTrue((job / "release-review.json").is_file())
-                self.assertIn("compliance_review", (job / "trace.jsonl").read_text())
+                self.assertIn("compliance_review", (job / "trace.jsonl").read_text(encoding="utf-8"))
                 evidence["assets"][0]["rights_status"] = "denied"
                 self.assertEqual(review_release(job,evidence,destinations)["status"], "block")
 

@@ -10,6 +10,7 @@ from pathlib import Path
 
 from ..agentic.contracts import WorkflowConfig
 from ..agentic.providers import Ledger, OpenAIProvider
+from ..agentic.policy import ExecutionPolicy, ModelRate
 from ..agentic.workflow import PlanningRejected, create_agentic_plan
 from ..channels import load_channel, resolve_brief
 from ..planner import create_plan
@@ -37,7 +38,7 @@ def run_arm(root, output, case, arm, channel, brief, config, mode, rubric, rate,
     job = output / case.case_id / arm
     job.mkdir(parents=True)
     trace = TraceRecorder(job / "trace.jsonl")
-    provider = provider_factory(config) if provider_factory else (FixtureProvider() if mode == "simulated" else OpenAIProvider(config))
+    provider = provider_factory(config) if provider_factory else (FixtureProvider(config) if mode == "simulated" else OpenAIProvider(config))
     start = time.monotonic()
     plan = None
     status, error_type = "success", None
@@ -45,7 +46,7 @@ def run_arm(root, output, case, arm, channel, brief, config, mode, rubric, rate,
         with trace.span("planning"):
             if arm == "baseline":
                 plan = create_plan(brief, root / "prompts/v1/plan.md", config.model, channel=channel,
-                                   job=job, provider=provider, max_output_tokens=config.max_output_tokens)
+                                   job=job, provider=provider, max_output_tokens=config.max_output_tokens, execution_policy=config.execution_policy)
             else:
                 plan = create_agentic_plan(root, job, brief, channel, config, provider)
         write_json(job / "plan.json", plan.model_dump(exclude_none=True))
@@ -54,7 +55,7 @@ def run_arm(root, output, case, arm, channel, brief, config, mode, rubric, rate,
         error_type = type(exc).__name__
         plan = None
     usage_path = job / "usage.json"
-    usage = json.loads(usage_path.read_text()) if usage_path.is_file() else None
+    usage = json.loads(usage_path.read_text(encoding="utf-8")) if usage_path.is_file() else None
     row = {"case_id": case.case_id, "category": case.category, "split": case.split, "arm": arm, "mode": mode,
            "status": status, "error_type": error_type, "elapsed_ms": round((time.monotonic() - start) * 1000),
            "usage": usage, "metrics": plan_metrics(plan, brief, rubric) if plan is not None else None,
@@ -120,11 +121,16 @@ def render_report(summary):
     lines = ["# ContentFlow paired benchmark", "", f"Mode: **{summary['mode']}** · Cases: {summary['cases']}", ""]
     if summary["mode"] == "simulated":
         lines += ["**Wiring-only synthetic run. No model quality, actual latency, token usage, or cost evidence.**", ""]
-    lines += ["| Metric | Baseline | Agentic |", "|---|---:|---:|"]
+    arms = list(summary["arms"])
+    lines += ["| Metric | " + " | ".join(arm.replace("_", " ").title() for arm in arms) + " |",
+              "|---|" + "---:|" * len(arms)]
     for field in ("runs", "contract_passes", "blocked_or_failed", "contract_pass_rate", "median_elapsed_ms",
                   "attempted_model_requests", "complete_usage_runs", "known_input_tokens", "known_output_tokens",
                   "judged_runs", "mean_judged_score", "estimated_total_usd"):
-        lines.append(f"| {field.replace('_', ' ')} | {val(summary['arms']['baseline'][field])} | {val(summary['arms']['agentic'][field])} |")
+        lines.append(f"| {field.replace('_', ' ')} | " + " | ".join(val(summary["arms"][arm][field]) for arm in arms) + " |")
+    if "agentic_routed" in arms:
+        lines[0] = "# ContentFlow three-arm benchmark"
+        lines += ["", "Routed arm: simulated rank-role selection only; no real provider routing, quality comparison or cost saving."]
     lines += ["", f"Paired judged cases: {summary['paired_judged_cases']}. Mean paired agentic-minus-baseline score: {val(summary['paired_mean_agentic_minus_baseline'])}.",
               "", "Judge scores are heuristic, not retention or factual accuracy. Missing usage is unknown; estimates exclude TTS/render and judge charges."]
     return "\n".join(lines) + "\n"
@@ -132,7 +138,8 @@ def render_report(summary):
 
 def run_benchmark(root: Path, dataset: Path, output: Path, *, mode: str, split: str = "dev",
                   limit: int | None = None, model: str = "fixture", judge_model: str | None = None,
-                  seed: int = 42, rate: RateCard | None = None, provider_factory=None, judge_factory=None):
+                  seed: int = 42, rate: RateCard | None = None, provider_factory=None, judge_factory=None,
+                  max_arm_usd: float | None = None, compare_routing: bool = False):
     if mode not in {"live", "simulated"}:
         raise ValueError("Invalid benchmark mode.")
     if limit is not None and not 1 <= limit <= 100:
@@ -141,24 +148,40 @@ def run_benchmark(root: Path, dataset: Path, output: Path, *, mode: str, split: 
         raise ValueError("Live runs require explicit --limit (1–40).")
     if mode == "simulated" and judge_model:
         raise ValueError("Do not judge synthetic fixtures as generated model outputs.")
+    if compare_routing and (mode != "simulated" or provider_factory is not None or judge_factory is not None):
+        raise ValueError("Three-arm routing comparison is strictly fixture-only until live routing is validated.")
     cases = load_cases(dataset, split, limit)
-    config = WorkflowConfig(model=model, web_research=False)
-    rubric = json.loads((root / "config/eval-rubric.v1.json").read_text())
+    if max_arm_usd is not None and (mode != "live" or not rate or rate.model != model or judge_model):
+        raise ValueError("An arm USD guard requires live fixed-model matching rates and no separately billed judge.")
+    policy = None
+    if mode == "live" and rate and rate.model == model:
+        policy = ExecutionPolicy(rates={model: ModelRate(input_per_million=rate.input_per_million,
+                                 output_per_million=rate.output_per_million, price_as_of=rate.price_as_of)},
+                                 max_estimated_usd=max_arm_usd)
+    config = WorkflowConfig(model=model, web_research=False, execution_policy=policy)
+    arm_configs = {"baseline": config, "agentic": config}
+    if compare_routing:
+        arm_configs["agentic_routed"] = WorkflowConfig(
+            model=model, web_research=False,
+            execution_policy=ExecutionPolicy(role_models={"rank": "fixture-routed-rank"}))
+    rubric = json.loads((root / "config/eval-rubric.v1.json").read_text(encoding="utf-8"))
     output.mkdir(parents=True, exist_ok=False)
     write_json(output / "experiment.json", {"mode": mode, "model": model, "judge_model": judge_model,
                "seed": seed, "split": split, "case_ids": [c.case_id for c in cases], "workflow_config": config.model_dump(),
                "dataset_sha256": hashlib.sha256(dataset.read_bytes()).hexdigest(), "rubric": rubric,
-               "rate_card": rate.model_dump() if rate else None, "web_research": False})
+               "rate_card": rate.model_dump() if rate else None, "web_research": False,
+               "comparison_scope": "fixture_routing_wiring_only" if compare_routing else "paired_planning",
+               "arm_configs": {arm: value.model_dump() for arm, value in arm_configs.items()}})
     rows, judges, review_mapping = [], [], {}
     for case in cases:
         channel = load_channel(root, case.brief.channel_id) if case.brief.channel_id else None
         brief = resolve_brief(case.brief.model_dump(exclude_none=True), channel)
-        order = ["baseline", "agentic"]
+        order = list(arm_configs)
         random.Random(f"{seed}:{case.case_id}:execution").shuffle(order)
         pairs = {}
         for arm in order:
-            pairs[arm] = run_arm(root, output, case, arm, channel, brief, config, mode, rubric, rate, provider_factory)
-        if all(plan is not None and row["metrics"]["contract_pass"] for row, plan in pairs.values()):
+            pairs[arm] = run_arm(root, output, case, arm, channel, brief, arm_configs[arm], mode, rubric, rate, provider_factory)
+        if not compare_routing and all(plan is not None and row["metrics"]["contract_pass"] for row, plan in pairs.values()):
             labels = list(order)
             random.Random(f"{seed}:{case.case_id}:human").shuffle(labels)
             review_dir = output / "human-review" / case.case_id
@@ -177,14 +200,20 @@ def run_benchmark(root: Path, dataset: Path, output: Path, *, mode: str, split: 
         # Flush after each case so interrupted experiments retain completed results.
         write_json(output / "results.json", rows)
         write_csv(output / "results.csv", rows)
-        summary = summarize(rows, mode)
+        summary = summarize(rows, mode, arms=arm_configs)
+        if compare_routing:
+            summary["comparison_scope"] = "fixture_routing_wiring_only"
+            summary["quality_comparison_available"] = False
+            summary["human_review_available"] = False
+            summary["external_provider_requests"] = 0
         summary["judge_statuses"] = judges
         write_json(output / "summary.json", summary)
         (output / "report.md").write_text(render_report(summary), encoding="utf-8")
-    with (output / "human-ratings.template.csv").open("w", newline="", encoding="utf-8") as file:
-        writer = csv.writer(file)
-        writer.writerow(["case_id", "candidate", "reviewer_id", "hook", "clarity", "payoff", "grounding", "brand_fit", "visual_storytelling", "blockers", "rationale"])
-        for case_id in review_mapping:
-            for label in ("a", "b"):
-                writer.writerow([case_id, label, "", "", "", "", "", "", "", "", ""])
+    if not compare_routing:
+        with (output / "human-ratings.template.csv").open("w", newline="", encoding="utf-8") as file:
+            writer = csv.writer(file)
+            writer.writerow(["case_id", "candidate", "reviewer_id", "hook", "clarity", "payoff", "grounding", "brand_fit", "visual_storytelling", "blockers", "rationale"])
+            for case_id in review_mapping:
+                for label in ("a", "b"):
+                    writer.writerow([case_id, label, "", "", "", "", "", "", "", "", ""])
     return summary

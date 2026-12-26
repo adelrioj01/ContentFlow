@@ -46,15 +46,23 @@ def weighted_judgment(judgment: Judgment, rubric: dict) -> dict:
 
 
 def estimate_cost(usage: dict | None, rate: RateCard | None, model: str, mode: str) -> float | None:
-    if mode != "live" or not rate or rate.model != model or not usage or not usage.get("complete_usage"):
+    if mode != "live" or not usage or not usage.get("complete_usage"):
+        return None
+    if usage.get("estimated_cost_usd") is not None:
+        return usage["estimated_cost_usd"]
+    if not rate or rate.model != model:
+        return None
+    # Legacy jobs or mocked providers have no selected-model field. Never
+    # apply a single rate to a mixed-model run.
+    if any(row.get("model") not in {None, model} for row in usage.get("calls", [])):
         return None
     return round((usage["input_tokens"] * rate.input_per_million + usage["output_tokens"] * rate.output_per_million) / 1e6
                  + usage["web_tool_calls"] * rate.web_tool_per_call, 8)
 
 
-def summarize(rows: list[dict], mode: str) -> dict:
+def summarize(rows: list[dict], mode: str, arms=("baseline", "agentic")) -> dict:
     summary = {"mode": mode, "cases": len({row["case_id"] for row in rows}), "arms": {}}
-    for arm in ("baseline", "agentic"):
+    for arm in arms:
         group = [r for r in rows if r["arm"] == arm]
         accepted = [r for r in group if r["status"] == "success" and r["metrics"]["contract_pass"]]
         judged = [r["judgment"]["weighted_score"] for r in accepted if r.get("judgment")]

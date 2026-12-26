@@ -4,16 +4,37 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import subprocess
 from pathlib import Path
 
 from .models import VideoPlan
 
 
+def scene_frames(duration_seconds: float) -> int:
+    """Match Remotion's positive Math.round(durationSeconds * 30)."""
+    scaled = duration_seconds * 30
+    whole = math.floor(scaled)
+    return whole + int(scaled - whole >= 0.5)
+
+
+def plan_frame_count(plan: VideoPlan) -> int:
+    return sum(scene_frames(scene.durationSeconds) for scene in plan.scenes)
+
+
+def media_environment() -> dict[str, str]:
+    """Keep normal runtime settings, but do not pass ContentFlow provider secrets.
+
+    This is not a network sandbox; egress and host security policy are unchanged.
+    """
+    return {name: value for name, value in os.environ.items()
+            if not name.upper().startswith(("OPENAI_", "ELEVENLABS_", "LANGFUSE_"))}
+
+
 def probe(path: Path) -> dict:
     process = subprocess.run(
         ["ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", str(path)],
-        check=True, capture_output=True, text=True, timeout=30,
+        check=True, capture_output=True, text=True, timeout=30, env=media_environment(),
     )
     return json.loads(process.stdout)
 
@@ -41,12 +62,12 @@ def fit_to_audio(plan: VideoPlan, seconds: float) -> VideoPlan:
     if any(scene.wordTimings is not None for scene in plan.scenes):
         # Explicit timestamps refer to the audio itself. Never stretch them by
         # redistributing scenes; allow the deliberate tail of a final CTA.
-        planned = sum(round(scene.durationSeconds * 30) for scene in plan.scenes)
+        planned = plan_frame_count(plan)
         cursor = 0
         for scene in plan.scenes:
             if scene.wordTimings and cursor / 30 + scene.wordTimings[-1].end > seconds + 1 / 30:
                 raise ValueError("Word timings exceed the narration; align again before rendering.")
-            cursor += round(scene.durationSeconds * 30)
+            cursor += scene_frames(scene.durationSeconds)
         allowance = math.ceil(plan.followCta.durationSeconds * 30) if plan.followCta else 1
         if target > planned or planned - target > allowance:
             raise ValueError("Explicit word timings need a matching audio duration; align again before rendering.")
@@ -76,18 +97,56 @@ def remotion_executable(root: Path) -> Path:
     return next((directory / name for name in names if (directory / name).is_file()), directory / names[0])
 
 
-def render(root: Path, props: Path, destination: Path) -> None:
+def render(root: Path, props: Path, destination: Path, *, silent_sequence: bool = False) -> None:
     executable = remotion_executable(root)
     if not executable.is_file():
         raise RuntimeError("Remotion is not installed. Run bun install (or npm install).")
     command = [str(executable), "render", "src/index.ts", "SocialVideo", str(destination), "--props", str(props)]
+    if silent_sequence:
+        # Leave the normal voiced pipeline untouched. Render loss-tolerant
+        # stills with Remotion, then encode with the installed FFmpeg binary.
+        plan = VideoPlan.model_validate_json(props.read_text(encoding="utf-8"))
+        if plan.voiceover or plan.music or (plan.followCta and plan.followCta.audio):
+            raise ValueError("Sequence encoding is restricted to silent previews.")
+        frames = destination.parent / "frames"
+        frames.mkdir(exist_ok=False)
+        command[4] = str(frames)
+        command += ["--sequence", "--image-format=jpeg", "--image-sequence-pattern=frame-[frame].[ext]", "--muted"]
     if browser := os.getenv("REMOTION_BROWSER_EXECUTABLE"):
         command.append(f"--browser-executable={browser}")
     if concurrency := os.getenv("REMOTION_CONCURRENCY"):
         if not concurrency.isdigit() or int(concurrency) < 1:
             raise ValueError("REMOTION_CONCURRENCY must be a positive integer.")
         command.append(f"--concurrency={concurrency}")
-    subprocess.run(command, cwd=root, check=True, timeout=1800)
+    # Webpack treats ! as loader syntax. Managed Windows TEMP can contain
+    # a sandbox marker with !, so keep temporary bundle files job-local.
+    environment = media_environment()
+    if os.name == "nt" and any("!" in environment.get(name, "") for name in ("TEMP", "TMP", "TMPDIR")):
+        scratch = (destination.parent / "render-tmp").resolve()
+        if "!" in str(scratch):
+            raise ValueError("Renderer scratch path contains a Webpack reserved character.")
+        scratch.mkdir(parents=True, exist_ok=True)
+        for name in ("TEMP", "TMP", "TMPDIR"):
+            environment[name] = str(scratch)
+    subprocess.run(command, cwd=root, env=environment, check=True, timeout=1800)
+    if silent_sequence:
+        files = sorted(frames.glob("frame-*.jpeg"))
+        if not files:
+            files = sorted(frames.glob("frame-*.jpg"))
+        expected = plan_frame_count(plan)
+        if len(files) != expected or not files:
+            raise RuntimeError(f"Incomplete frame sequence: {len(files)}/{expected}.")
+        matches = [re.fullmatch(r"frame-(\d+)\.(jpe?g)", path.name) for path in files]
+        if any(match is None for match in matches):
+            raise RuntimeError("Unexpected sequence filenames.")
+        first = matches[0]
+        if any(int(match[1]) != int(first[1]) + i or len(match[1]) != len(first[1]) or match[2] != first[2] for i, match in enumerate(matches)):
+            raise RuntimeError("Non-contiguous frame sequence.")
+        pattern = str(frames / f"frame-%0{len(first[1])}d.{first[2]}")
+        subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-n", "-framerate", "30",
+                        "-start_number", first[1], "-i", pattern, "-frames:v", str(expected),
+                        "-an", "-c:v", "libx264", "-threads", "4", "-pix_fmt", "yuv420p", "-crf", "18", "-movflags", "+faststart", str(destination)],
+                       check=True, timeout=1200, env=media_environment())
     if not destination.is_file() or not destination.stat().st_size:
         raise RuntimeError("Renderer did not produce an MP4.")
     media_duration(destination, "video")

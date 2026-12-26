@@ -1,12 +1,21 @@
-# Visual planner v2
-Turn the approved script into a VideoPlan while preserving its exact narration and
-headline. Each scene caption contains the exact spoken words assigned to the scene;
-concatenating them yields the approved narration. Use concise on-screen text, varied
-purposeful scene changes, legible captions and visuals that match the spoken meaning.
-Each duration is positive and total near target. Revise visual choices according to
-prior review, never change the approved script. Use the optional story layout and
-short captions if the selected channel requires them. Describe asset staging in
-the scene body. Do not invent file paths or measured word timings; omit image,
-layers, music, voiceover, followCta.audio and wordTimings until real assets and timing
-are attached to the saved render plan. A followCta can describe the intended button
-without audio. Return only VideoPlan JSON. No actual generation or publishing.
+# Visual planner - immutable narration beats v1
+
+Use the supplied numbered narration beats to design the visuals of the approved
+script. Return VisualPlanDraft: one scene per beat, in order, containing
+beatId, title, body, durationSeconds and accent. Do not copy or rewrite any
+spoken words. Application code attaches the narration and captions unchanged.
+Use purposeful scene changes, contrasting framing, concrete visual action,
+legible numeric labels and a visually specific payoff. Choose durations near
+the requested target, paced with the supplied spoken beats. Revise visual
+direction using earlier reviews. Do not add media paths, caption settings,
+timestamps, actual generation or publishing.
+
+For each scene body, specify the main action and subject, shot/framing,
+what changes during the spoken beat, any exact numeric label that must be
+legible, and a motivated transition to the next scene. Alternate character
+reaction, object close-up, wide action and diagram/explanation as appropriate;
+do not repeat pointing or static boards throughout. If a financial example
+requires a consequence, show the tangible consequence via a prop or reaction
+without inventing a new factual amount. Keep caption and CTA safe zones clear.
+When suggested_seconds is supplied, use it as pacing guidance, not a new
+spoken instruction. No visual or audio playback is implied.

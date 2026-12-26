@@ -34,14 +34,26 @@ class TraceRecorder:
 
 
 def usage_summary(rows: list[dict], maximum: int) -> dict:
-    return {"attempted_requests": len(rows), "max_requests": maximum,
-            "input_tokens": sum(row["input_tokens"] or 0 for row in rows),
-            "output_tokens": sum(row["output_tokens"] or 0 for row in rows),
-            "web_tool_calls": sum(row["tool_calls"] or 0 for row in rows),
-            "complete_usage": bool(rows) and all(row["status"] == "success" and row["input_tokens"] is not None
-                                                 and row["output_tokens"] is not None for row in rows),
-            "calls": rows}
-
+    def aggregate(group):
+        paid = [row for row in group if row["status"] != "cached"]
+        complete = bool(group) and all(row["status"] in {"success", "cached"} and row["input_tokens"] is not None
+                                       and row["output_tokens"] is not None for row in group)
+        known_costs = [row.get("estimated_usd") for row in paid]
+        estimates_complete = bool(group) and all(cost is not None for cost in known_costs)
+        commitments = [row.get("estimated_usd") if row.get("estimated_usd") is not None else row.get("reserved_usd") for row in paid]
+        return {"attempted_requests": len(paid), "cache_hits": len(group)-len(paid),
+                "input_tokens": sum(row["input_tokens"] or 0 for row in group),
+                "output_tokens": sum(row["output_tokens"] or 0 for row in group),
+                "web_tool_calls": sum(row["tool_calls"] or 0 for row in group),
+                "complete_usage": complete,
+                "estimated_cost_usd": round(sum(known_costs), 8) if estimates_complete else None,
+                "reserved_or_estimated_usd": round(sum(commitments), 8) if group and all(x is not None for x in commitments) else None}
+    grouped = {}
+    for row in rows:
+        key = (row["role"], row.get("model"))
+        grouped.setdefault(key, []).append(row)
+    by_role = [{"role": role, "model": model, **aggregate(group)} for (role, model), group in grouped.items()]
+    return {**aggregate(rows), "max_requests": maximum, "by_role_model": by_role, "calls": rows}
 
 def read_trace(path: Path) -> list[dict]:
     if not path.is_file():

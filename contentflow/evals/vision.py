@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 
 from ..agentic.providers import Ledger, Reply
+from ..media import media_environment
 from ..models import VideoPlan
 from ..telemetry import usage_summary
 from .contracts import FrameJudgment
@@ -21,7 +22,7 @@ def sample_frames(path: Path, duration: float, count: int = 5) -> list[tuple[flo
         timestamp = (index + 0.5) * duration / count
         proc = subprocess.run(["ffmpeg", "-v", "error", "-ss", str(timestamp), "-i", str(path),
                                "-frames:v", "1", "-vf", "scale=360:-2", "-f", "image2pipe", "-vcodec", "mjpeg",
-                               "pipe:1"], capture_output=True, check=True, timeout=30)
+                               "pipe:1"], capture_output=True, check=True, timeout=30, env=media_environment())
         if not proc.stdout:
             raise ValueError("Frame extraction returned no image.")
         samples.append((timestamp, proc.stdout))
@@ -56,7 +57,7 @@ def review_frames(path: Path, plan: VideoPlan, duration: float, model: str, job:
         report = {"scope": "sampled_frame_review", "model": model, "sample_times_seconds": [round(t, 3) for t, _ in samples],
                   "judgment": verdict.model_dump(), "publication_authorized": False,
                   "not_evaluated": ["motion", "audio", "unseen_frames", "word_alignment", "rights", "factual_integrity"]}
-        (job / "review.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+        (job / "review.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         return report
     finally:
-        (job / "usage.json").write_text(json.dumps(usage_summary(ledger.rows(), 1), indent=2) + "\n")
+        (job / "usage.json").write_text(json.dumps(usage_summary(ledger.rows(), 1), indent=2) + "\n", encoding="utf-8")

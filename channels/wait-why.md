@@ -59,6 +59,8 @@ Write natural, broadly intelligible English until the user chooses the primary E
    - Verify the full trajectory of every moving character and object, including feet, contact points, depth, occlusions and furniture collisions. If a character walks around a table, show movement into the clear space, the turn and the pass in front of or behind the table, with consistent occlusion. Inspect several frames during the motion in addition to the beginning and end. When a purchased item reappears, keep its design, colour and recognizable details consistent, as with the sweatshirt, shoes and headphones in episode 017.
 5. **Edit and approve.** Make the animatic and prepare the vertical 9:16 visual cut at 30 fps, with provisional one- or two-word caption blocks, without narration and with the short follow-button audiovisual effect where appropriate. Review it under section 5 and obtain explicit approval before generating narration.
 
+   For experimental automated private cuts, ContentFlow can bind a creative plan to the Wait Why asset inventory using `--bind-visuals --asset-source-root ../mi-canal --voice-provider none`. This verifies original and staged asset hashes, preserves the creative plan and writes `visual-binding.json`. When needed, `--silent-sequence` renders Remotion frames and encodes with the installed FFmpeg. These eight bounded templates are animatics, not an approved animation workflow: verify contact, gestures, numeric labels, timing and character placement before narration. No audio or publication is authorized by binding, and the assisted production workflow remains available.
+
 **Ready for final editing.** The coordinator confirms each shot has its characters, poses, environments and props. The reviewer checks movement and the joins that affect the story. Design and testing can take several rounds. Allow enough time for those rounds before integrating the video.
 
 ## 3. Voice, pacing and effects
@@ -119,3 +121,6 @@ For other platforms, use the existing shared ContentFlow workflow with the corre
 - Final English proper names and any additional name for an unnamed recurring supporting character.
 - Destination platforms, authorized English-channel accounts and first release date. No existing Spanish-channel destination should receive English-channel publications without explicit authorization.
 - Distribution or repository inclusion of any media asset whose rights, provenance or necessity remain unclear.
+
+## Experimental private stage-v2 composition
+Use grounded full-body poses with contact shadows and consistent product/table placement; prefer eye-line-aware framing. Reveal prices, counts and arithmetic on their narration caption cues rather than showing the final answer in advance. These cues use estimated caption timing, not verified speech alignment; validate on the final voiced cut. The 24.5-second silent sample is technical evidence only, not a released or approved full video. Preserve original artwork, unresolved asset restrictions, and the human approval gate.

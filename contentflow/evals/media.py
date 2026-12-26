@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 
 from ..agentic.artifact import review_artifact
+from ..media import media_environment
 from ..models import VideoPlan
 
 NUMBER = r"(-?\d+(?:\.\d+)?)"
@@ -48,12 +49,12 @@ def inspect_media(path: Path, plan: VideoPlan, expect_audio: bool) -> dict:
     try:
         video = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-map", "0:v:0",
                                 "-vf", "blackdetect=d=0.25:pix_th=0.10,freezedetect=n=-60dB:d=1.5",
-                                "-an", "-f", "null", "-"], capture_output=True, text=True, timeout=300, check=True)
+                                "-an", "-f", "null", "-"], capture_output=True, text=True, timeout=300, check=True, env=media_environment())
         logs = video.stderr
         if technical["measurements"]["has_audio"]:
             audio = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-map", "0:a:0",
                                     "-af", "silencedetect=n=-45dB:d=0.5,volumedetect", "-vn",
-                                    "-f", "null", "-"], capture_output=True, text=True, timeout=300, check=True)
+                                    "-f", "null", "-"], capture_output=True, text=True, timeout=300, check=True, env=media_environment())
             logs += "\n" + audio.stderr
         signals = analyze_log(logs, duration)
         report["signals"] = signals

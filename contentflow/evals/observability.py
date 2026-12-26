@@ -7,21 +7,22 @@ from pathlib import Path
 
 from ..telemetry import read_trace
 
-ALLOWED_STAGES = {"planning", "planning_resume", "voice", "render", "technical_review", "independent_judge", "compliance_review"}
+ALLOWED_STAGES = {"planning", "planning_resume", "visual_binding", "voice", "render", "technical_review", "independent_judge", "compliance_review"}
 ALLOWED_ROLES = {"baseline", "ideas", "rank", "script", "script_review", "visual", "visual_review", "web_research", "judge", "frame_judge"}
 
 
 def job_metadata(job: Path) -> dict:
     usage_path = job / "usage.json"
-    usage = json.loads(usage_path.read_text()) if usage_path.is_file() else {}
+    usage = json.loads(usage_path.read_text(encoding="utf-8")) if usage_path.is_file() else {}
     stages = []
     for row in read_trace(job / "trace.jsonl"):
         if row.get("stage") in ALLOWED_STAGES:
             stages.append({key: row.get(key) for key in ("stage", "status", "elapsed_ms")})
-    calls = [{key: row.get(key) for key in ("role", "status", "elapsed_ms", "input_tokens", "output_tokens", "tool_calls")}
+    calls = [{key: row.get(key) for key in ("role", "status", "elapsed_ms", "input_tokens", "output_tokens", "tool_calls", "model", "estimated_usd", "reserved_usd")}
              for row in usage.get("calls", []) if row.get("role") in ALLOWED_ROLES]
     return {"stages": stages, "calls": calls, "attempted_requests": usage.get("attempted_requests"),
-            "complete_usage": usage.get("complete_usage", False)}
+            "complete_usage": usage.get("complete_usage", False), "cache_hits": usage.get("cache_hits", 0),
+            "estimated_cost_usd": usage.get("estimated_cost_usd")}
 
 
 def export_langfuse(job: Path, client=None) -> dict:
