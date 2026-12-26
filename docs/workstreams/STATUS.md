@@ -134,3 +134,6 @@ en comparaciones. Revisar cargo ElevenLabs. Mantener el vídeo privado.
 
 - 89 native binaries inspected read-only, with separate checks of FFmpeg, ffprobe and Chrome. No exact telemetry destination found; one package-name string in Bun is not process attribution. Application log metadata query denied. No network probe or blocked command repeated.
 - Frozen local synthetic diagnostic props: 5 s, 150 frames, no private assets or audio; schema and frame count passed offline. The diagnostic has not run and is held pending official security disposition. See [runbook](../render-egress-recovery.md). No expense, policy changes or publication.
+
+## 2026-12-26 - Feedback metadata prepared
+- Current conversation thread/session ID recovered and stored only in ignored local feedback metadata, not attributed to the original blocked render. Later subprocess session 20372 is separately identified; original session and security decision IDs unavailable. Windows build 26300.10251 verified; desktop app version and actual Windows sandbox backend unverified. CODEX_HOME unset; default sandbox.log not found. No logs shared, feedback submitted, controls changed or blocked execution repeated.
