@@ -1,7 +1,8 @@
 """Offline, explicitly labeled retrieval checks (not generation or factual eval)."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from hashlib import sha256
 import json
 from pathlib import Path
 from time import perf_counter
@@ -93,6 +94,8 @@ def evaluate(root: Path, cases: list[EvalCase], *, top_k: int = 5, public_only: 
     selected = [case for case in cases if not public_only or case.scope == "public"]
     if not selected:
         raise ValueError("No cases selected.")
+    case_payload = json.dumps([asdict(case) for case in selected], sort_keys=True, separators=(",", ":"))
+    cases_sha256 = sha256(case_payload.encode("utf-8")).hexdigest()
     indexes: dict[str, KnowledgeIndex] = {}
     build_ms: dict[str, float] = {}
     results = []
@@ -115,17 +118,22 @@ def evaluate(root: Path, cases: list[EvalCase], *, top_k: int = 5, public_only: 
         elapsed = (perf_counter() - start) * 1000
         if any(hit.chunk.source.channel_id != case.channel_id for hit in hits):
             raise AssertionError("Cross-channel leakage detected.")
-        # Gold labels represent relevance groups. Multiple matching chunks for
-        # a single group count once; this is labeled-group Recall@k rather than
-        # full semantic precision/recall.
-        ranks = [next((i for i, hit in enumerate(hits, 1) if label.matches(hit.chunk)), None)
-                 for label in case.expected]
+        # A chunk may satisfy several groups but counts once for precision.
+        # Unlabeled chunks cannot be assumed semantically irrelevant.
+        rank_groups = [
+            [rank for rank, hit in enumerate(hits, 1) if label.matches(hit.chunk)]
+            for label in case.expected
+        ]
+        ranks = [group[0] if group else None for group in rank_groups]
+        labeled_hit_ranks = sorted({rank for group in rank_groups for rank in group})
         found = [rank for rank in ranks if rank is not None]
         first = min(found, default=None)
         passed = not hits if case.expect_empty else len(found) == len(case.expected)
         results.append({"case_id": case.case_id, "channel_id": case.channel_id, "scope": case.scope,
                         "expect_empty": case.expect_empty, "passed": passed,
                         "relevant_ranks": ranks, "first_relevant_rank": first,
+                        "labeled_hit_ranks": labeled_hit_ranks,
+                        "labeled_precision_at_k": None if case.expect_empty else len(labeled_hit_ranks) / top_k,
                         "labeled_group_recall_at_k": None if case.expect_empty else len(found) / len(case.expected),
                         "reciprocal_rank": None if case.expect_empty else 1 / first if first else 0.0,
                         "query_ms": round(elapsed, 4), "hits": [hit.chunk.citation | {"asset_id": hit.chunk.asset_id}
@@ -138,12 +146,14 @@ def evaluate(root: Path, cases: list[EvalCase], *, top_k: int = 5, public_only: 
 
     return {"scope": "public-only" if public_only else "public-and-local-history",
             "backend": "channel_scoped_bm25", "profile": profile, "generation_requests": 0, "top_k": top_k,
+            "cases_sha256": cases_sha256,
             "case_count": len(results), "excluded_by_scope": len(cases) - len(results),
             "positive_cases": len(positive), "negative_cases": len(negative),
             "passed_cases": sum(row["passed"] for row in results),
             "hit_at_1": avg([float(row["first_relevant_rank"] == 1) for row in positive]),
             "hit_at_k": avg([float(row["first_relevant_rank"] is not None) for row in positive]),
             "mean_labeled_group_recall_at_k": avg([row["labeled_group_recall_at_k"] for row in positive]),
+            "mean_labeled_precision_at_k": avg([row["labeled_precision_at_k"] for row in positive]),
             "mrr_at_k": avg([row["reciprocal_rank"] for row in positive]),
             "negative_pass_rate": avg([float(row["passed"]) for row in negative]),
             "mean_query_ms": avg([row["query_ms"] for row in results]),
@@ -161,11 +171,12 @@ def compare_profiles(root: Path, cases: list[EvalCase], *, top_k: int = 5, publi
         raise ValueError("Corpus changed during profile comparison; results are not comparable.")
     old = {r["case_id"]: r for r in baseline["cases"]}
     new = {r["case_id"]: r for r in experimental["cases"]}
-    if set(old) != set(new):
+    if set(old) != set(new) or baseline["cases_sha256"] != experimental["cases_sha256"]:
         raise ValueError("Profile comparison did not use the same cases.")
     improvements = [key for key, row in old.items() if not row["passed"] and new[key]["passed"]]
     regressions = [key for key, row in old.items() if row["passed"] and not new[key]["passed"]]
     return {"scope": baseline["scope"], "top_k": top_k, "case_count": len(old),
+            "cases_sha256": baseline["cases_sha256"],
             "generation_requests": 0, "corpus_sha256": fingerprints(baseline),
             "baseline": baseline, "experimental": experimental, "improved_cases": improvements,
             "regressed_cases": regressions,

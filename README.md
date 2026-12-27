@@ -173,7 +173,7 @@ las mismas guías, sin duplicar la arquitectura.
 - [Phase 5: MCP foundations](docs/phase5-mcp-foundations.md): local allowlisted stdio tool server; no automatic agent tool selection.
 - [Phase 6: knowledge foundations](docs/phase6-knowledge-foundations.md): channel-scoped lexical retrieval, optional planning context and retrieval evals.
 - [Phase 7: planning container](docs/phase7-local-portability.md): Docker specification only, build not verified.
-- [Phase 8: local operations](docs/phase8-local-operations.md): channel-scoped operator report (not a hosted dashboard).
+- [Phase 8: ContentFlow Studio](docs/phase8-local-operations.md): loopback dashboard and channel-scoped operator report.
 - [Architecture decisions](docs/architecture-and-decisions.md), [portfolio case study](docs/portfolio-case-study.md), [academic methodology](docs/individual-study-methodology.md).
 
 Local usage without provider generation:
@@ -181,6 +181,7 @@ Local usage without provider generation:
 python -m contentflow.tooling.mcp_client --channel wait-why --max-assets 3
 python -m contentflow.knowledge eval --public-only
 python -m contentflow.operations --channel wait-why
+python -m contentflow.studio --channel wait-why
 ```
 All existing release approvals remain required. These commands do not publish or purchase infrastructure.
 

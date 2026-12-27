@@ -1,8 +1,9 @@
+from dataclasses import replace
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from contentflow.knowledge.evaluation import compare_profiles, load_cases
+from contentflow.knowledge.evaluation import compare_profiles, evaluate, load_cases
 from contentflow.knowledge.index import KnowledgeIndex
 from contentflow.knowledge.sources import build_corpus
 
@@ -50,6 +51,29 @@ class KnowledgeProfileTests(unittest.TestCase):
         self.assertEqual(report["baseline"]["negative_pass_rate"], 1.0)
         self.assertEqual(report["experimental"]["negative_pass_rate"], 1.0)
         self.assertGreaterEqual(report["baseline"]["passed_cases"], 9)
+
+    def test_precision_counts_chunks_while_recall_counts_groups(self):
+        cases = load_cases(ROOT, "evals/datasets/knowledge.operator.v1.jsonl")
+        positive = next(case for case in cases if case.case_id == "operator-ai-hook")
+        negative = next(case for case in cases if case.expect_empty)
+        overlapping = replace(positive, expected=positive.expected * 2)
+        report = evaluate(ROOT, [overlapping, negative], public_only=True)
+        row, control = report["cases"]
+        self.assertEqual(row["relevant_ranks"], [1, 1])
+        self.assertEqual(row["labeled_hit_ranks"], [1])
+        self.assertEqual(row["labeled_group_recall_at_k"], 1.0)
+        self.assertEqual(row["labeled_precision_at_k"], 0.2)
+        self.assertIsNone(control["labeled_precision_at_k"])
+        self.assertEqual(report["mean_labeled_precision_at_k"], 0.2)
+        original = evaluate(ROOT, [positive, negative], public_only=True)
+        self.assertNotEqual(report["cases_sha256"], original["cases_sha256"])
+
+    def test_rejects_case_content_drift_even_with_same_ids(self):
+        baseline = {"corpora": {}, "cases": [{"case_id": "id"}], "cases_sha256": "a"}
+        changed = baseline | {"cases_sha256": "b"}
+        with patch("contentflow.knowledge.evaluation.evaluate", side_effect=[baseline, changed]):
+            with self.assertRaisesRegex(ValueError, "same cases"):
+                compare_profiles(ROOT, [])
 
 
 if __name__ == "__main__":

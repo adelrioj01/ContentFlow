@@ -20,6 +20,11 @@ locked. Do not claim bit-for-bit reproducibility.
 
 ## Intended local smoke (not executed in Docker)
 
+The planning image explicitly copies the production guide and the three role
+instructions used by the direct planner and LangGraph. Their paths appear in
+both `.dockerignore` and the Dockerfile. Portable knowledge datasets are
+allowlisted by filename to exclude private local datasets.
+
 From the integrated checkout, once Docker's local Linux engine is available:
 
 ```powershell

@@ -47,7 +47,7 @@ The publishing workflow is separate; this repository never auto-publishes.
 | Evaluation | Synthetic dev/test cases, live fixed-model planning pilots, independent-rating package and real MP4 technical gate | Paid independent quality ratings or observed retention |
 | Tool boundary | Local allowlisted MCP tool subset, channel-scoped validation and metadata-only auditing | General remote MCP host, vidIQ publication or live MCP provider generation |
 | Knowledge boundary | Local bounded lexical retrieval from explicit channel sources; citations and development evaluation | General semantic recall, cloud vector DB, cross-channel shared private knowledge |
-| Operations | Local per-channel configuration and metadata-only operator overview | Authenticated tenants, dashboard, scheduling or hosted deployment |
+| Operations | Loopback Studio dashboard and JSON CLI using shared channel-scoped job metadata | Authenticated tenants, scheduling or hosted deployment |
 | Portability | Planning-only Dockerfile and strict context allowlist | Built/tested image or cloud infrastructure |
 
 ## Decisions and alternatives
@@ -112,6 +112,12 @@ operator workflow before building a UI or authenticating tenants. **Why:**
 production failures, unknown costs, stale guides and unreviewed output should
 be observable through a small stable surface. **Revisit:** actual multi-user
 requirements, permission model, workflow controls and usability evidence.
+
+**2026-12-27 update:** use a loopback, server-rendered dashboard on the same
+overview contract. The first operator workflow is channel selection and
+diagnosis of recorded production failures or unavailable costs. This adds a
+browser entry point with no package or deployment overhead. Revisit when
+operators need to resume jobs or record approvals from the UI.
 
 ## Failure isolation and trust boundaries
 

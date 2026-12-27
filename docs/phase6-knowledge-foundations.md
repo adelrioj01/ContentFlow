@@ -230,3 +230,40 @@ refusal, corpus drift, and the transfer set. No provider requests, embeddings,
 vector database or production-generation changes. Next: independently label
 new real operator queries and compare downstream generation under a
 separately approved budget before changing retrieval defaults.
+
+## 2026-12-27: operator scenarios and labeled precision
+
+The public [operator dataset](../evals/datasets/knowledge.operator.v1.jsonl)
+adds 12 production-style questions and controls authored against both channel
+guides. Queries and gold selectors were frozen before running either existing
+profile. The cases have no independent human labels. The run ignores local
+episode history.
+
+```bash
+python -m contentflow.knowledge compare-profiles --dataset evals/datasets/knowledge.operator.v1.jsonl --public-only
+python -m contentflow.knowledge diagnose-depth --dataset evals/datasets/knowledge.operator.v1.jsonl --public-only
+```
+
+Both profiles scored 10/12 complete cases at k=5, with labeled Precision@5
+0.16, labeled-group Recall@5 0.80 and MRR@5 0.80. Both passed the cross-channel
+asset and credential-query controls. The baseline recovered the two Wait Why
+approval passages by k=20, while the surreal sight-gag guidance remained
+outside the top 20. This gives no reason to switch the default profile.
+
+Precision counts chunks matching any gold selector divided by k, counting
+unfilled positions as zero. Each matched chunk counts once even if multiple
+groups label it. Scores are averaged across positive cases. Labels are
+selective, so an uncredited hit may still be useful. Recall counts distinct
+gold groups. The report now records a SHA-256 fingerprint of the ordered
+parsed cases, including queries and selectors, alongside corpus fingerprints.
+Profile comparisons fail if either fingerprint changes.
+
+Selected-case fingerprint for this run:
+`da24ac4081292f9417d87aa48ae4d393c1b166e348352e62d550368a7cc0486e`.
+All 31 knowledge tests passed using the project virtual environment. The
+comparison made zero provider requests. For downstream evaluation, pair the
+same approved brief and pinned planner configuration with retrieval disabled
+and enabled. Freeze each case's corpus and retrieved citations, run both arms
+without cache reuse, and have reviewers score groundedness, relevance and
+editorial quality before revealing the arms. Compare per-case quality,
+latency and token cost. Live paired evidence remains pending.

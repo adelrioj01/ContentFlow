@@ -82,6 +82,12 @@ validate autonomous end-to-end success. The voice charge remains unknown.
    smoke commands. Distinguish transport and retrieval tests from real provider
    integration or autonomous model tool selection.
 
+6. Open [ContentFlow Studio](phase8-local-operations.md), switch channels and
+   walk through a recorded failure or empty channel. Explain how missing
+   usage affects the cost total. This demonstrates operator onboarding and
+   triage. Time to locate the failed stage and operator actions per recovery
+   are candidate usability metrics. Neither has been measured.
+
 ## Next milestone
 
 Demonstrate end-to-end autonomous quality on diverse briefs with budgeted real

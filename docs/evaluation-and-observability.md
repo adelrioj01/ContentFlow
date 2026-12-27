@@ -74,6 +74,19 @@ pseudonymous. Complete pairs are aggregated independently from model judgments:
 python -m contentflow.evals human-summary --ratings ratings.csv --mapping out/evals/RUN/human-review-mapping.json
 ```
 
+Use `case_weighted_mean_paired_delta` to compare planning arms across reviewed
+briefs. The summary first averages agentic-minus-baseline scores across complete
+reviewer pairs for each case and then gives each reviewed case equal weight.
+`mean_paired_delta` retains equal weight per complete reviewer pair. Inspect
+`case_coverage` and `case_results` alongside either estimate. Coverage uses
+all cases in the blind mapping, which contains only pairs that passed the
+planning contracts. It can therefore exceed coverage across the original
+experiment. A wholly blank rating is unsubmitted. Fill all criteria, reviewer
+ID and rationale before summarizing a submitted rating. A complete rating for
+only one candidate is tracked as an incomplete reviewer pair. Editorial
+blockers continue to override the score for gate decisions. These descriptive
+results need independently collected ratings on comparable briefs.
+
 ## Actual MP4 evaluation
 Run this on the voice-fitted props rather than the pre-voice plan:
 

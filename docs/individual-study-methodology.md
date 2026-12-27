@@ -59,6 +59,15 @@ initial local BM25 retrieval result is development evidence, not proof of
 general retrieval quality. Tool transport tests and mocked provider adapters
 do not establish live remote interoperability.
 
+For blinded planning review, use the brief as the unit of analysis. Report
+eligible and rated cases, average paired reviewer effects within each brief,
+then give each rated brief equal weight. Retain the reviewer-level summary
+as a diagnostic. Report missing ratings and pair coverage before interpreting
+the mean. The [operator retrieval set](phase6-knowledge-foundations.md) is a
+frozen developer-authored set. Its precision is based on explicit labels and
+may undercount useful unlabeled results. Reserve held-out claims for queries
+and labels collected independently of model tuning.
+
 ## Learning outcome evidence
 
 | Area | Evidence to retain |

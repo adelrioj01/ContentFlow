@@ -1,4 +1,24 @@
-# Phase 8 preparation — channel-scoped local operator overview
+# Phase 8 — ContentFlow Studio
+
+```bash
+python -m contentflow.studio --channel wait-why
+```
+
+Open [ContentFlow Studio](http://127.0.0.1:8765/) from the local machine. Use
+the picker to switch between Wait Why and AInsider. The dashboard reads real
+metadata via the same `overview()` function as the JSON CLI. It shows recent
+jobs, workflow, last recorded stage, recorded gate and release flags, model
+requests, cache hits, and estimated costs where records are complete.
+An empty channel gets an explicit empty state. Use `--mcp-audit PATH` at
+startup to show counts and latency from a local audit chosen by the operator.
+The selected channel also filters the audit.
+
+The MVP uses Python's standard HTTP server and server-rendered HTML so it
+shares local dependencies and data validation with the pipeline. It binds to
+IPv4 loopback, checks the Host header and serves a single read-only view with
+no external assets. It assumes a trusted operator on the local machine.
+Episode editing, recovery and approval actions, deeper checkpoints,
+benchmarks and RAG management remain future increments.
 
 `python -m contentflow.operations --channel wait-why` reads a bounded set of
 metadata from `out/jobs/`. It requires an existing explicit channel and checks
@@ -35,8 +55,5 @@ or conflate recorded technical gates with current artifact validity.
 5. Review a private silent preview and obtain approval before narration where
    required by the channel, then review the exact final artifact/destination.
 
-This is the foundation of an operator surface, not a GUI, authenticated
-multi-tenancy, tenant-enforced filesystem isolation, job queue or scheduler.
-Those require concrete multi-user needs, identity/access decisions and a threat
-model, not just another framework. Never expose this local overview on an
-untrusted network without implementing proper authentication/authorization.
+Shared access requires an authentication, authorization and filesystem
+partitioning design before exposing operator metadata beyond loopback.

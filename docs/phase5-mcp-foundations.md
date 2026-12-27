@@ -232,6 +232,35 @@ and malformed tool-error response rejection. This validates
 the local implementation and stdio exchange, not external MCP host conformance,
 live ElevenLabs via MCP, vidIQ access, publication, or production quality.
 
+## Channel-scoped audit summary
+
+`contentflow.tooling.audit_summary.summarize_audit(path, channel_id)` reads
+one local MCP audit and returns recorded starts, terminal outcomes, starts
+without a terminal record and median/maximum recorded elapsed times. A
+start without a terminal record has an indeterminate outcome, for example
+when the reader observes a live session between writes. The reader rejects
+oversized and partial files, mixed session IDs and inconsistent transitions
+for the selected channel. It returns counts and timing, with no tool payloads,
+raw error messages or events attributed to another channel.
+
+```powershell
+.\.venv\Scripts\python.exe -m contentflow.tooling.audit_summary --channel wait-why --audit <local-audit.jsonl>
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_tooling_audit.py -v
+```
+
+Denied and exhausted requests may lack channel attribution or an audit record,
+so these counts cover recorded channel activity only. Elapsed time is the
+dispatcher measurement recorded in the audit. Provider cost is unknown because
+the audit does not carry billing or usage data. This is a local operations
+reader for an explicitly selected file.
+
+Verification on Windows: 40 targeted tooling tests passed, including five
+audit-reader regressions and existing real local stdio exchanges. The reader
+CLI reported two successful Wait Why calls and zero starts awaiting a
+terminal event from a smoke-test audit (24 ms median, 32 ms maximum, two
+samples). No provider calls were made. These elapsed times describe one
+offline session.
+
 The first-party client CLI was also executed against the actual Wait Why
 catalog: `2025-11-25` handshake, two discovered/queried metadata tools,
 `catalog_total: 38`, `preview_total: 32`, `reference_only_total: 6`, bounded
