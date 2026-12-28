@@ -15,3 +15,6 @@ __pycache__/
 *.py[cod]
 public/jobs/
 public/channel-assets/
+
+# Private transferred channel reference media
+assets-local/

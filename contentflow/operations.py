@@ -19,8 +19,8 @@ from .channels import ChannelProfile, load_channel
 
 ROOT = Path(__file__).resolve().parents[1]
 JOB_ID = re.compile(r"\d{8}T\d{6}Z-[0-9a-f]{8}\Z")
-STATUSES = {"running", "planned", "prepared", "completed", "blocked", "failed"}
-STAGES = {"planning", "planning_resume", "visual_binding", "voice", "render", "technical_review", "done"}
+STATUSES = {"running", "awaiting_approved_audio", "planned", "prepared", "completed", "blocked", "failed"}
+STAGES = {"planning", "planning_resume", "audio", "visual_binding", "voice", "render", "technical_review", "done"}
 
 
 def _file(folder: Path, name: str, *, max_bytes: int = 2_000_000) -> Path:

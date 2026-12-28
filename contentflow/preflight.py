@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import platform
 import re
 import shutil
 from pathlib import Path
@@ -13,6 +14,60 @@ from .media import remotion_executable
 
 ROOT = Path(__file__).resolve().parents[1]
 _ALLOWED = re.compile(r"(?:OPENAI_API_KEY|CONTENTFLOW_MODEL|ELEVENLABS_API_KEY|ELEVENLABS_MODEL_ID|ELEVENLABS_(?:[A-Z0-9_]+_)?VOICE_ID|REMOTION_BROWSER_EXECUTABLE|REMOTION_CONCURRENCY|LANGFUSE_PUBLIC_KEY|LANGFUSE_SECRET_KEY)")
+
+
+def browser_cache_readiness(root: Path) -> dict:
+    """Advisory inspection of Remotion's default Headless Shell cache.
+
+    Read only local package metadata and filenames. This neither calls
+    ensureBrowser nor launches the browser, and never grants execution or
+    egress permission. Unknown layouts remain unverified, not ready.
+    """
+    cache = root / "node_modules" / ".remotion" / "chrome-headless-shell"
+    version_source = root / "node_modules" / "@remotion" / "renderer" / "dist" / "browser" / "get-chrome-download-url.js"
+    version_pattern = r"[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+"
+    expected = cached = None
+    try:
+        source = version_source.read_text(encoding="utf-8")
+        match = re.search(r"\bTESTED_VERSION\s*=\s*['\"](" + version_pattern + r")['\"]", source)
+        if match:
+            expected = match.group(1)
+    except (OSError, UnicodeError):
+        pass
+    try:
+        value = (cache / "VERSION").read_text(encoding="utf-8").strip()
+        if re.fullmatch(version_pattern, value):
+            cached = value
+    except (OSError, UnicodeError):
+        pass
+
+    system, arch = platform.system(), platform.machine().lower()
+    targets: list[str] = []
+    if system == "Windows" and arch in {"amd64", "x86_64"}:
+        targets = ["win64/chrome-headless-shell-win64/chrome-headless-shell.exe"]
+    elif system == "Darwin" and arch in {"arm64", "aarch64", "amd64", "x86_64"}:
+        variant = "mac-arm64" if arch in {"arm64", "aarch64"} else "mac-x64"
+        targets = [f"{variant}/chrome-headless-shell-{variant}/chrome-headless-shell"]
+    elif system == "Linux" and arch in {"arm64", "aarch64", "amd64", "x86_64"}:
+        variant = "linux-arm64" if arch in {"arm64", "aarch64"} else "linux64"
+        # Remotion's Linux distribution-specific executable name can vary.
+        targets = [f"{variant}/chrome-headless-shell-{variant}/{name}"
+                   for name in ("chrome-headless-shell", "headless_shell")]
+    present = any((cache / target).is_file() for target in targets)
+    override = bool(os.getenv("REMOTION_BROWSER_EXECUTABLE"))
+    if override:
+        status = "custom_browser_unverified"
+    elif not targets or expected is None:
+        status = "unverified"
+    elif not present or cached is None:
+        status = "cache_missing_or_incomplete"
+    elif cached != expected:
+        status = "version_mismatch"
+    else:
+        status = "matching_cache_candidate"
+    return {"status": status, "expected_version": expected, "cached_version": cached,
+            "executable_candidate_present": present, "custom_browser_configured": override,
+            "browser_launched": False, "execution_authorization_verified": False}
 
 
 def load_env_files(paths: list[Path]) -> None:
@@ -63,6 +118,7 @@ def readiness(root: Path, channel_id: str, model: str | None = None) -> dict:
     return {"offline_only": True, "channel": channel_id, "planning": planning,
             "rendering": rendering, "planning_configured": all(planning.values()),
             "rendering_configured": all(rendering.values()),
+            "browser_cache": browser_cache_readiness(root),
             "credentials_validated": False, "api_calls": 0}
 
 

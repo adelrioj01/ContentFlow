@@ -32,7 +32,7 @@ The English channel has a separate voice environment variable and optional chann
 
 `wait-why.assets.json` catalogs original legacy assets. Run the shared `python -m contentflow.assets` command with the manifest and explicit source root to verify or stage local copies. See [migration and preview commands](../docs/wait-why-migration.md). The preview directory is gitignored; publication requires separate rights evidence and release review.
 
-For new story drafts, run the agentic workflow with `--plan-only` first, then attach real backgrounds, persona poses and measured timing to the saved render plan. Preparation stops before voice generation when a story scene still lacks verified visual references.
+For new story drafts, approve the script and narration first. Use the measured take to plan scenes and captions, then attach verified backgrounds and poses to the render plan. The legacy planning and silent-preview commands remain available for evaluation.
 
 ## Phase 4 pilot
 See [real validation and local preflight](../docs/phase4-real-validation.md).
@@ -40,3 +40,20 @@ The benchmark compares plans using the same channel guide and fixed model before
 routing experiments. Explicit environment files are supported; no credentials
 are implicitly imported from parent directories. The existing human approval
 and release gate remain unchanged.
+
+## Reusable editorial presets
+
+[Science point cloud](presets/science-point-cloud.v1.json) captures the
+visual rules from a reference Short. To apply it in the current workflow,
+append its `brief_constraints` entries to the episode brief's
+`constraints` array before planning. Keep the preset ID and version in the
+episode notes. The preset is editorial input. The brief schema and renderer
+do not load or enforce it automatically.
+
+The [bathymetry pilot storyboard](../content/pilots/science-point-cloud/storyboard.md)
+shows how the same rules translate to a new topic.
+
+[Science point cloud v2](presets/science-point-cloud.v2.json) adds
+workspace continuity, shot-scale changes, pacing and a review loop.
+The [shot review](../content/pilots/science-point-cloud/visual-review-v2.md)
+documents the reference, the v1 comparison, and the two v2 proof passes.

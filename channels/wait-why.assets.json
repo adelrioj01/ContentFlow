@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
   "channel_id": "wait-why",
-  "source_root": "mi-canal (set explicitly at import time)",
-  "description": "Byte-preserving local preview inventory. No distribution or publish rights are asserted. The original archive remains authoritative.",
+  "source_root": "assets-local/wait-why-legacy (set explicitly at import time)",
+  "description": "Byte-preserving local preview inventory. No distribution or publish rights are asserted. Transferred source bytes are verified against the retired channel inventory.",
   "assets": [
     {
       "id": "crush-frente",

@@ -70,6 +70,24 @@ class VisualBindingTests(unittest.TestCase):
             self.assertNotIn("$999",json.dumps([g.model_dump() for g in bound.scenes[0].graphic.labels]))
             self.assertFalse(source.asset_references())
 
+    def test_binding_preserves_approved_narration_and_marks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path, src, public = self.catalog_fixture(Path(tmp))
+            data = fixture_plan(voiceover="jobs/take/voice.mp3").model_dump()
+            for scene in data["scenes"]:
+                scene["wordTimings"] = [
+                    {"word": word, "start": index / 4, "end": (index + 1) / 4}
+                    for index, word in enumerate(scene["caption"].split())
+                ]
+            source = VideoPlan.model_validate(data)
+            bound, report = bind_plan(source, VerifiedCatalog(path, src, public, "wait-why"), preserve_narration=True)
+            self.assertEqual(source.voiceover, bound.voiceover)
+            self.assertEqual(report["graphic_reveals"], "approved word marks")
+            for original, result in zip(source.scenes, bound.scenes):
+                self.assertEqual(original.wordTimings, result.wordTimings)
+                self.assertEqual(original.durationSeconds, result.durationSeconds)
+                self.assertTrue(result.image and result.layers)
+
     def test_changed_original_or_preview_rejected(self):
         for which in ("source","public"):
             with self.subTest(which=which),tempfile.TemporaryDirectory() as tmp:

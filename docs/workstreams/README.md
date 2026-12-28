@@ -1,52 +1,30 @@
-# ContentFlow — Organización de conversaciones y líneas de trabajo
+# ContentFlow workstreams
 
-Este repositorio es la fuente compartida para las seis líneas de trabajo.
-No crear repositorios, ramas permanentes, copias de guías ni pipelines por
-cada conversación. Separar el contexto conversacional, no el sistema.
+The shared ContentFlow repository serves all six workstreams. Keep separate conversation topics and share the repository, pipeline, and source documentation.
 
-| Conversación | Documento de arranque | Responsabilidad |
+| Conversation | Starting document | Responsibility |
 |---|---|---|
-| ContentFlow — AI Engineering | [ai-engineering.md](ai-engineering.md) | Arquitectura, validación, evaluación y optimización |
-| ContentFlow — AInsider | [ainsider.md](ainsider.md) | Producción del canal tecnológico |
-| ContentFlow — Wait Why | [wait-why.md](wait-why.md) | Producción del canal narrativo en inglés |
-| ContentFlow — Cloud & Infrastructure | [cloud-infrastructure.md](cloud-infrastructure.md) | Diseño y despliegue cuando esté justificado |
-| ContentFlow — Portfolio & FDE | [portfolio-fde.md](portfolio-fde.md) | Evidencias y documentación profesional |
-| ContentFlow — Individual Study | [individual-study.md](individual-study.md) | Objetivos, metodología y entrega académica |
+| ContentFlow — AI Engineering | [AI Engineering](ai-engineering.md) | Architecture, validation, evaluation, and optimization |
+| ContentFlow — AInsider | [AInsider](ainsider.md) | Technology channel production |
+| ContentFlow — Wait Why | [Wait Why](wait-why.md) | English-language storytelling channel production |
+| ContentFlow — Cloud & Infrastructure | [Cloud & Infrastructure](cloud-infrastructure.md) | Infrastructure design and justified deployment |
+| ContentFlow — Portfolio & FDE | [Portfolio & FDE](portfolio-fde.md) | Professional evidence and documentation |
+| ContentFlow — Individual Study | [Individual Study](individual-study.md) | Academic objectives, methodology, and deliverables |
 
-La conversación actual de AI Engineering puede titularse **ContentFlow —
-Fase 4: Validación y optimización**; es la misma línea, no una séptima.
+Phase 4 validation and optimization belongs to AI Engineering.
 
-## Fuente común de estado
+## Shared status
 
-Antes de empezar en cualquier conversación:
+1. Read [STATUS.md](STATUS.md) and the workstream guide. Inspect Git and relevant artifacts to verify the current state.
+2. Preserve untracked work and original assets. Coordinate before overwriting another workstream's changes, merging pull requests, or switching a dirty checkout.
+3. When a contract, channel, result, decision, or dependency changes, update its source document and the shared status. Include evidence and links.
+4. Run authorized checks directly. Keep credentials and private media local. Follow the relevant approval requirements before narration, final cut, and publication.
+5. Save project materials in English even when the conversation is in Spanish. Follow the requested language for localized media and preserve original evidence and prior approvals.
 
-1. Leer [STATUS.md](STATUS.md) y el documento de su línea.
-2. Inspeccionar el estado Git y los resultados relevantes; las notas de
-   estado son una fotografía fechada, no sustituyen la comprobación real.
-3. Trabajar en el mismo repositorio local y preservar los archivos sin
-   seguimiento y los assets originales. No sobrescribir cambios de otra
-   línea. No fusionar PRs ni cambiar ramas con trabajo no guardado.
-4. Si cambia un contrato, canal, resultado, decisión o dependencia, actualizar
-   el documento técnico original y STATUS.md. Incluir evidencia y enlaces;
-   no replicar la información en seis lugares.
-5. Ejecutar comandos y comprobaciones directamente cuando los permisos lo
-   permitan. No pedir al usuario que ejecute scripts rutinarios.
-6. No mostrar ni publicar claves API, credenciales ni medios pesados. Mantener
-   el entorno local y la aprobación humana antes de locución, corte final y
-   publicación según la guía aplicable.
+## Workstream handoffs
 
-## Traspasos entre líneas
+Record the date, source and destination workstreams, evidence, decision, risk, and next step in the status or its linked technical document. Distinguish implemented, simulated, verified, and pending work. A documented conversation structure does not create or rename chats.
 
-Registrar el cambio en STATUS.md o en la documentación técnica vinculada:
-fecha, línea de origen/destino, evidencia, decisión, riesgo y siguiente paso.
-Distinguir implementado, simulado, validado real y pendiente. No interpretar
-un resultado sintético ni un plan válido como calidad de vídeo demostrada.
+## Protocols
 
-La organización de conversaciones es lógica y documental. Crear/renombrar los
-chats reales requiere la interfaz de conversaciones del proyecto si no está
-disponible una herramienta de gestión. No dar por creados chats que solo tengan
-documentos de contexto.
-
-## Seleccionar protocolo
-
-Para producir un vídeo, leer [producción común](../workflows/production-common.md) y elegir [asistido](../workflows/production-assisted.md), [autónomo](../workflows/production-agentic.md) o híbrido creativo (combinación documentada en el protocolo común). Para progresar la arquitectura, seguir [desarrollo de ingeniería](../workflows/engineering-development.md). Los chats comparten repositorio y contratos; no se ha creado un segundo pipeline. No confundir el modo híbrido de producción con el despliegue híbrido nube/local.
+Start production with the [common protocol](../workflows/production-common.md), then pick the [assisted](../workflows/production-assisted.md), [agentic](../workflows/production-agentic.md), or creative hybrid mode. Use the [engineering protocol](../workflows/engineering-development.md) for architecture work. Creative hybrid production combines stages within the shared pipeline. Deployment architecture is a separate engineering decision.

@@ -23,6 +23,7 @@ class WorkflowConfig(Contract):
     pass_threshold: int = Field(default=80, ge=1, le=100)
     execution_policy: ExecutionPolicy | None = None
     structured_visuals: bool = False
+    audio_first: bool = False
 
     @model_validator(mode="after")
     def check_policy(self):

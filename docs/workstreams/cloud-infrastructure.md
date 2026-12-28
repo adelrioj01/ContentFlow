@@ -1,26 +1,7 @@
 # ContentFlow — Cloud & Infrastructure
 
-## Contexto de arranque
-Actúa como arquitecto de infraestructura. Lee STATUS.md y los informes de
-fase 4. No migrar ni contratar servicios antes de validar el flujo con vídeos
-reales y justificar su beneficio.
+Read the shared status and Phase 4 reports before proposing deployment. Justify infrastructure using verified video production results.
 
-## Responsabilidad
-Evaluar arquitectura híbrida, Docker, CI/CD, colas, tareas programadas,
-almacenamiento de objetos, credenciales seguras y persistencia. Cloud:
-investigación, guiones y evals programados. Local: archivo multimedia,
-generación y montaje de assets, Remotion/FFmpeg y render inicial.
+Evaluate Docker, CI/CD, queues, scheduled jobs, object storage, credentials, and persistence. Candidate remote workloads include research, scripts, and scheduled evaluation. Media storage, asset assembly, Remotion/FFmpeg, and initial render currently belong to the local workflow.
 
-## Criterios
-Comparar coste, latencia, seguridad, egress, disponibilidad, reproducibilidad
-y complejidad operativa. Considerar alternativas solo si aportan valor:
-no contratar sin autorización ni copiar claves o medios a terceros.
-
-## Prompt para un chat nuevo
-Continuamos ContentFlow — Cloud & Infrastructure. Lee docs/workstreams/
-README.md, STATUS.md y cloud-infrastructure.md. Diseña únicamente las
-opciones justificadas por métricas; no contrates infraestructura ni migres
-el pipeline sin haber validado la fase 4 y obtenido aprobación.
-
-## Incremento paralelo 2026-12-25
-Fase 7: Dockerfile.planning y contexto allowlist, sin daemon disponible ni prueba de build. No se ha desplegado infraestructura.
+Compare cost, latency, security, egress, availability, reproducibility, and operational complexity. Obtain approval for spending, migration, and transfers of credentials or private media. Phase 7 produced a planning Dockerfile and an allowlisted context. The build remains unverified because a daemon was unavailable. No infrastructure was deployed.

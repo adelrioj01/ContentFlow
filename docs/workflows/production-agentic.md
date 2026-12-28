@@ -1,21 +1,19 @@
-# ContentFlow — Modo de producción autónomo (v1)
+# ContentFlow agentic production (v1)
 
-Lee el [protocolo común](production-common.md), [workflow multiagente](../agentic-workflow.md), [validación real](../phase4-real-validation.md), [evaluación](../evaluation-and-observability.md), [conocimiento](../phase6-knowledge-foundations.md) y el estado compartido. Inspecciona la CLI real, los perfiles y el mecanismo de carga del entorno antes de ejecutar. Este modo experimental usa Python/LangGraph y APIs independientes, con render y almacenamiento locales.
+Read the [common protocol](production-common.md), [LangGraph workflow](../agentic-workflow.md), [real validation](../phase4-real-validation.md), [evaluation guide](../evaluation-and-observability.md), [knowledge foundation](../phase6-knowledge-foundations.md), and shared status.
 
-## Plan y ejecución
+## Planning and execution
 
-- Verifica presencia (sin revelar valores) de claves/configuración de OpenAI y ElevenLabs, modelo, voz específica y herramientas locales. No confundir un check de metadatos con generación/billing verificados. Comprobar presupuesto y límites por ejecución, modelo, agente e iteraciones; no asumir saldo de una estimación anterior.
-- Usa investigación respaldada por fuentes y ranking de ideas nuevas, writer-critic y visual planner-critic según el workflow implementado. Si la investigación externa o tool discovery no están integrados, tratarla como entrada explícita; no fingir autonomía. RAG es opcional, acotado y limitado al canal; el historial no es fuente factual ni autorización.
-- Preserva brief, guía, prompts/versiones, políticas, checkpoints, estados creativos y artefactos. Resuelve un plan validado y recursos autorizados; los checkpoints no equivalen a aprobación. No pasar por alto el script/visual rechazado ni automatizar voz o publicación sin aprobación.
-- Después de aprobación, ejecuta la voz independiente y el render local solo si el entorno y los controles lo permiten. Verifica audio, streams, dimensiones, decodificación y revisión editorial del MP4 real. Registrar bloqueos y fallos; no repetir ejecuciones rechazadas por seguridad.
-- Mide intentos incluyendo fallos/replays, tokens, modelo, coste estimado según tarifas versionadas, latencia, iteraciones, calidad, intervención humana y estado de cada gate. Costes de proveedores no cubiertos, facturas, voz y render deben figurar aparte o como desconocidos.
+- Check the configured OpenAI and ElevenLabs credentials, model, channel voice, and local tools without displaying credential values. Check the run budget and caps per model, role, and revision before calls.
+- Use sourced research, ranked ideas, the script writer and critic, and the visual planner and critic. Supply external research explicitly where discovery is unavailable. Retrieval is optional and channel-scoped. Preserve factual sources separately from historical reference context.
+- Preserve the brief, guides, prompt versions, policies, checkpoints, editorial decisions, and artifacts. Obtain required human approvals.
+- Start production with `--audio-first --plan-only`. Approve the exported script, record it, and submit the approved take and measured word marks with `--resume-job --approved-audio`. Plan animation on that timeline. Render with the existing take where authorized. Check the actual MP4 streams, dimensions, decoding, and editorial quality. Record failures and security holds. [Commands and approval format](../agentic-workflow.md#audio-first-production)
+- Record calls, failures, replays, tokens, model, estimated cost under versioned rates, latency, iterations, quality, human intervention, and approval state. Record separate provider, narration, and render charges when available.
 
-## Comparaciones
+## Comparisons
 
-Cuando el objetivo sea investigación A/B, usa el mismo brief, guía, estado de fuentes y restricciones para todos los brazos; controla routing, caché y presupuesto, anota diferencias y no mezcles reparaciones humanas con resultados autónomos. Una evaluación sintética, una muestra, o una puntuación de un juez no es garantía de calidad real. Usa comparaciones ciegas cuando se pueda; no declarar un ganador sin pares evaluados.
+Use the same brief, guide, sources, and constraints across benchmark arms. Control routing, cache, and budget. Record manual fixes and any workflow changes. Prefer blinded, matched comparisons. Treat synthetic tests and judge scores as evidence for their specific scope. In hybrid production, hand off artifacts and failures with the method identified.
 
-En modo híbrido creativo, entrega al asistido artefactos y fallos identificados, sin ocultar el cambio de método. No introducir nuevos gastos o infraestructura por defecto.
+## Starter prompt
 
-## Prompt breve
-
-> Produce un nuevo vídeo original para Wait Why en modo autónomo, siguiendo production-common.md y production-agentic.md. Audita la disponibilidad real y el presupuesto. Empieza por ideas y ranking; conserva evidencia y espera aprobación antes de la voz o publicación.
+> Produce an original Wait Why video in agentic mode. Follow the common and agentic protocols. Verify availability and budget, start with ideas and ranking, keep evidence, and wait for approval before narration and publication.

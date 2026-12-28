@@ -25,3 +25,4 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run check
+      - run: bun test tests/render_asset_contract.test.ts

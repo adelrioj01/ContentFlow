@@ -335,11 +335,16 @@ def compose(scene, index: int, total: int, previous_caption: str = "") -> ShotBi
                        background_id=bg,layers=layers,graphic=graphic,caption_y=.81)
 
 
-def bind_plan(plan: VideoPlan, catalog: VerifiedCatalog) -> tuple[VideoPlan,dict]:
+def bind_plan(plan: VideoPlan, catalog: VerifiedCatalog, *, preserve_narration: bool = False) -> tuple[VideoPlan,dict]:
     if catalog.channel!="wait-why" or any(s.layout!="story" for s in plan.scenes):
         raise ValueError("Only Wait Why story plans are supported.")
-    if plan.asset_references() or plan.voiceover or plan.music or any(s.graphic or s.wordTimings for s in plan.scenes):
+    if plan.asset_references(include_voice=False) or any(s.graphic for s in plan.scenes):
         raise ValueError("Binding requires an unbound, silent creative plan; existing media is never replaced.")
+    if preserve_narration:
+        if not plan.voiceover or not all(scene.wordTimings for scene in plan.scenes):
+            raise ValueError("Expected existing narration with measured word marks.")
+    elif plan.voiceover or any(scene.wordTimings for scene in plan.scenes):
+        raise ValueError("Binding requires an unbound, silent creative plan unless approved narration is being preserved.")
     specs=[];scenes=[]
     for i,scene in enumerate(plan.scenes,1):
         preceding=plan.scenes[i-2].caption or "" if i>1 else ""
@@ -364,7 +369,8 @@ def bind_plan(plan: VideoPlan, catalog: VerifiedCatalog) -> tuple[VideoPlan,dict
     if bound.narration!=plan.narration or [s.caption for s in bound.scenes]!=[s.caption for s in plan.scenes]:
         raise ValueError("Binding changed spoken content.")
     report={"scope":"visual_binding_technical_preview_only","channel_id":catalog.channel,
-            "composition_profile":"wait-why-stage-v2","graphic_reveals":"caption-word-cued; no audio alignment claimed",
+            "composition_profile":"wait-why-stage-v2","graphic_reveals":
+                "approved word marks" if preserve_narration else "caption-word-cued; no audio alignment claimed",
             "inventory_sha256":hashlib.sha256(catalog.payload).hexdigest(),"scene_count":len(scenes),
             "shots":[s.model_dump(exclude_none=True) for s in specs],"verified_assets":list(catalog.verified.values()),
             "distinct_templates":len({s.template for s in specs}),"generation_requests":0,

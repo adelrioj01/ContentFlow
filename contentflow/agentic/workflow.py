@@ -7,6 +7,7 @@ from typing import TypedDict
 
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, interrupt
 from pydantic import ValidationError
 
 from ..channels import ChannelContext
@@ -14,6 +15,7 @@ from ..models import Brief, VideoPlan
 from ..drafts import CreativePlanDraft, VisualPlanDraft, GroundableVisualPlanDraft, VISUAL_BEAT_INSTRUCTIONS, assemble_draft, assemble_visual, narration_beats, pacing_target
 from ..telemetry import usage_summary
 from .contracts import Ideas, Rankings, Review, Script, ScriptAssessment, WorkflowConfig
+from .audio import ApprovedAudio
 from .providers import BudgetExceeded, Ledger, OpenAIProvider
 
 ROLES = {"ideas": ("ideas.md", "strategy.md"), "rank": ("rank.md", "strategy.md"),
@@ -23,6 +25,10 @@ ROLES = {"ideas": ("ideas.md", "strategy.md"), "rank": ("rank.md", "strategy.md"
 
 class PlanningRejected(RuntimeError):
     """The creative workflow did not pass its quality gates."""
+
+
+class AwaitingApprovedAudio(RuntimeError):
+    """Planning paused between the approved script and the visual stage."""
 
 
 class State(TypedDict, total=False):
@@ -42,6 +48,7 @@ class State(TypedDict, total=False):
     prior_visual_review: dict
     status: str
     reason: str
+    approved_audio: dict
 
 
 def write_json(path: Path, data) -> None:
@@ -71,6 +78,8 @@ def build_bundle(root: Path, brief: Brief, channel: ChannelContext | None, confi
             prompt += "\n\n" + ROLE_GUARD
         if role == "visual":
             prompt += "\n" + VISUAL_BEAT_INSTRUCTIONS
+            if config.audio_first:
+                prompt += "\nUse the measured beat boundaries, pauses and absolute word marks to design the action. Copy suggested_seconds as durationSeconds. The application preserves audio timing independently of your response."
             if config.structured_visuals:
                 from ..visual_binding import TEMPLATES
                 prompt += "\nUse GroundableVisualPlanDraft, with the required visualTemplate chosen from these exact local capabilities: " + json.dumps(TEMPLATES) + ". Describe only feasible motion of existing layers/graphics; no generated assets or path strings."
@@ -193,8 +202,13 @@ def make_graph(bundle: dict, provider, ledger: Ledger, checkpointer):
 
     def after_script(state):
         if state["script_reviews"][-1]["passed"]:
-            return "visual"
+            return "approve_audio" if config.audio_first else "visual"
         return "script" if state["script_attempts"] <= config.max_script_revisions else "blocked"
+
+    def approve_audio(state):
+        approval = ApprovedAudio.model_validate(interrupt({"kind": "approved_audio", "script": state["script"]}))
+        approval.verify_script(state["script"]["narration"], bundle["channel_id"])
+        return {"approved_audio": approval.model_dump()}
 
     def visual(state):
         attempts = state.get("visual_attempts", 0) + 1
@@ -202,18 +216,26 @@ def make_graph(bundle: dict, provider, ledger: Ledger, checkpointer):
         history = state.get("visual_history", [])
         approved = Script.model_validate(state["script"])
         try:
+            previous = state.get("visual")
+            if previous and config.audio_first:
+                previous = {key: value for key, value in previous.items() if key != "voiceover"}
             payload = {"approved_script": state["script"], "selected": state["selected"],
-                       "previous_plan": state.get("visual"), "previous_review": feedback[-1] if feedback else state.get("prior_visual_review")}
+                       "previous_plan": previous, "previous_review": feedback[-1] if feedback else state.get("prior_visual_review")}
             if bundle.get("plan_contract") in {"visual-beats-v1", "visual-beats-v2", "visual-beats-v3"}:
                 max_words = 16 if bundle["plan_contract"] in {"visual-beats-v2","visual-beats-v3"} else 26
-                payload["beats"] = narration_beats(approved.narration, max_words)
-                if max_words == 16:
+                audio = ApprovedAudio.model_validate(state["approved_audio"]) if config.audio_first else None
+                beats = audio.beats(approved.narration, max_words) if audio else None
+                payload["beats"] = beats if audio else narration_beats(approved.narration, max_words)
+                if audio:
+                    payload["approved_audio_duration_seconds"] = audio.duration_seconds
+                elif max_words == 16:
                     count = len(approved.narration.split())
                     for beat in payload["beats"]:
                         beat["suggested_seconds"] = round(brief.target_duration_seconds * len(beat["spoken"].split()) / count, 2)
                 draft = complete("visual", GroundableVisualPlanDraft if bundle["plan_contract"] == "visual-beats-v3" else VisualPlanDraft, payload)
                 plan = assemble_visual(draft, brief, bundle.get("channel_id"),
-                                       approved.headline, approved.narration, approved.call_to_action, max_words=max_words)
+                                       approved.headline, approved.narration, approved.call_to_action, max_words=max_words,
+                                       measured_beats=beats)
             elif bundle.get("plan_contract") == "creative-draft-v1":
                 draft = complete("visual", CreativePlanDraft, payload)
                 plan = assemble_draft(draft, brief, bundle.get("channel_id"))
@@ -221,8 +243,10 @@ def make_graph(bundle: dict, provider, ledger: Ledger, checkpointer):
                 plan = complete("visual", VideoPlan, payload)
             if " ".join(plan.narration.split()) != " ".join(approved.narration.split()) or plan.headline != approved.headline:
                 raise ValueError("Visual planner changed the approved script.")
-            if not all(scene.caption for scene in plan.scenes) or plan.asset_references() or any(s.wordTimings is not None for s in plan.scenes):
+            if not all(scene.caption for scene in plan.scenes) or plan.asset_references() or (not config.audio_first and any(s.wordTimings is not None for s in plan.scenes)):
                 raise ValueError("Missing captions, unverified asset paths or unmeasured word timings.")
+            if config.audio_first:
+                plan = VideoPlan.model_validate(plan.model_dump() | {"voiceover": state["approved_audio"]["voiceover"]})
             plan.brandName, plan.brandTagline, plan.handle = brief.brand_name, brief.brand_tagline, brief.handle
             plan.callToAction = approved.call_to_action
         except (ValidationError, ValueError) as exc:
@@ -243,7 +267,10 @@ def make_graph(bundle: dict, provider, ledger: Ledger, checkpointer):
                             improvements=["Preserve narration and caption structure; do not invent asset paths."],
                             rationale="Deterministic contract rejection.")
         else:
-            review = complete("visual_review", Review, {"plan": state["visual"], "approved_script": state["script"]})
+            plan = state["visual"]
+            if config.audio_first:
+                plan = {key: value for key, value in plan.items() if key != "voiceover"}
+            review = complete("visual_review", Review, {"plan": plan, "approved_script": state["script"]})
         record = review.model_dump() | {"attempt": state["visual_attempts"], "passed": review.passes(config.pass_threshold)}
         return {"visual_reviews": state.get("visual_reviews", []) + [record]}
 
@@ -268,7 +295,12 @@ def make_graph(bundle: dict, provider, ledger: Ledger, checkpointer):
     graph.add_edge("ideas", "rank")
     graph.add_edge("rank", "script")
     graph.add_edge("script", "script_review")
-    graph.add_conditional_edges("script_review", after_script, ["script", "visual", "blocked"])
+    script_routes = ["script", "visual", "blocked"]
+    if config.audio_first:
+        graph.add_node("approve_audio", approve_audio)
+        graph.add_edge("approve_audio", "visual")
+        script_routes.append("approve_audio")
+    graph.add_conditional_edges("script_review", after_script, script_routes)
     graph.add_edge("visual", "visual_review")
     graph.add_conditional_edges("visual_review", after_visual, ["visual", "ready", "blocked"])
     graph.add_edge("blocked", END)
@@ -276,7 +308,8 @@ def make_graph(bundle: dict, provider, ledger: Ledger, checkpointer):
     return graph.compile(checkpointer=checkpointer)
 
 
-def execute(job: Path, bundle: dict, provider=None, *, resume: bool = False) -> VideoPlan:
+def execute(job: Path, bundle: dict, provider=None, *, resume: bool = False,
+            approved_audio: ApprovedAudio | None = None, root: Path | None = None) -> VideoPlan:
     config = WorkflowConfig.model_validate(bundle["config"])
     # Validate a frozen retrieval artifact before constructing a provider or
     # attempting any requests. Resume never rebuilds/re-queries its corpus.
@@ -292,7 +325,19 @@ def execute(job: Path, bundle: dict, provider=None, *, resume: bool = False) -> 
         state = {}
         try:
             existing = graph.get_state(invocation)
-            if resume and existing.values:
+            if approved_audio is not None:
+                if not resume or not config.audio_first or existing.next != ("approve_audio",) or root is None:
+                    raise ValueError("Audio approval requires a job paused for approved audio.")
+                approved_audio.verify_script(existing.values["script"]["narration"], bundle["channel_id"])
+                approved_audio.verify_recording(root)
+                state = graph.invoke(Command(resume=approved_audio.model_dump()), invocation)
+            elif resume and existing.next == ("approve_audio",):
+                state = existing.values
+            elif resume and existing.values:
+                if existing.next and existing.values.get("approved_audio"):
+                    if root is None:
+                        raise ValueError("Resuming timed planning requires the project root.")
+                    ApprovedAudio.model_validate(existing.values["approved_audio"]).verify_recording(root)
                 state = graph.invoke(None, invocation) if existing.next else existing.values
             elif not existing.values and not existing.next:
                 state = graph.invoke(bundle.get("recovery_initial_state") or {"status": "running", "script_attempts": 0, "visual_attempts": 0}, invocation)
@@ -309,6 +354,12 @@ def execute(job: Path, bundle: dict, provider=None, *, resume: bool = False) -> 
         finally:
             rows = ledger.rows()
             write_json(job / "usage.json", usage_summary(rows, request_limit))
+        snapshot = graph.get_state(invocation)
+        if snapshot.next == ("approve_audio",):
+            state = snapshot.values
+            (job / "script-for-approval.txt").write_bytes(state["script"]["narration"].encode("utf-8"))
+            write_json(job / "planning-report.json", {**state, "status": "awaiting_approved_audio"})
+            raise AwaitingApprovedAudio("Approve the exported script and submit its approved recording and word marks.")
         write_json(job / "planning-report.json", state)
         if state.get("status") != "ready_for_render":
             raise PlanningRejected(f"Creative quality gate failed: {state.get('reason', 'unknown')}.")
@@ -325,6 +376,7 @@ def create_agentic_plan(root: Path, job: Path, brief: Brief, channel: ChannelCon
     return execute(job, bundle, provider)
 
 
-def resume_agentic_plan(job: Path, provider=None) -> VideoPlan:
+def resume_agentic_plan(job: Path, provider=None, *, approved_audio: ApprovedAudio | None = None,
+                        root: Path | None = None) -> VideoPlan:
     bundle = json.loads((job / "workflow.json").read_text(encoding="utf-8"))
-    return execute(job, bundle, provider, resume=True)
+    return execute(job, bundle, provider, resume=True, approved_audio=approved_audio, root=root)

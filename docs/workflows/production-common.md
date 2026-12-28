@@ -1,33 +1,33 @@
-# ContentFlow — Protocolo común de producción (v1)
+# ContentFlow common production protocol (v1)
 
-Este protocolo organiza la producción original de cualquier canal. No sustituye a la [guía de producción](../production-guide.md), a las guías editoriales de [canales](../../channels/README.md), a los contratos del pipeline ni a los requisitos de seguridad y aprobación. Consulta el [estado compartido](../workstreams/STATUS.md) antes de empezar.
+Read the [production guide](../production-guide.md), [channel guide](../../channels/README.md), and [shared status](../workstreams/STATUS.md) before starting. The pipeline contracts and approval requirements apply in every mode.
 
-## Elegir modo y entorno
-
-| Modo | Orquestación | Coste | Estado |
+| Mode | Execution | Cost | Status |
 |---|---|---|---|
-| Asistido | ChatGPT/Codex y componentes locales | Suscripciones/límites de uso; servicios externos pueden consumir créditos | Flujo operativo |
-| Autónomo | Python/LangGraph, APIs independientes y componentes locales | Tokens, créditos y otros costes de proveedores | En validación |
-| Híbrido creativo | Combina los dos modos por etapa, conservando el mismo brief y guía | Depende de las etapas utilizadas | Protocolo, no orquestador automático validado |
+| Assisted | ChatGPT/Codex and local components | Subscription limits and provider credits | Operational |
+| Agentic | Python/LangGraph, independent APIs, and local components | Provider tokens and credits | Under validation |
+| Creative hybrid | Shared brief and artifacts across both modes | Depends on the selected stages | Documented handoffs |
 
-En ausencia de una elección explícita, utiliza el modo asistido para producción editorial habitual; usa el autónomo cuando el objetivo sea validar la automatización. Cambiar de modo no debe activar nuevas llamadas de pago sin presupuesto autorizado. El modo híbrido creativo **no** significa despliegue cloud: por ahora la producción y el almacenamiento siguen locales; las APIs se ejecutan remotamente en sus proveedores. La futura infraestructura híbrida nube/local pertenece a ingeniería.
+Use assisted production by default and use the agentic route to validate automation. Confirm authorization before paid requests. Creative hybrid production combines stages locally, with remote inference through configured APIs.
 
-## Secuencia común
+## Production sequence
 
-1. Inspeccionar estado real, guía/perfil/manifest del canal, recursos originales y antecedentes disponibles. No cambiar identidades ni voces de otro canal. Para una obra original, proponer y rankear cinco ideas nuevas sin adaptar un episodio anterior salvo petición explícita. Investigar hechos y conservar fuentes; potencial de retención es una hipótesis.
-2. Seleccionar idea con el usuario; registrar brief, fuentes, restricciones, objetivo y modo. Escribir guion y revisar hook, causalidad, humor, claridad, hechos y adecuación al canal. Aprobar la versión exacta antes de locución.
-3. Diseñar el plan visual y storyboard. Reusar assets propios/autorizados con procedencia, poses y expresiones; no sustituir recursos ausentes sin aviso. Validar visualmente, incluyendo cues y subtítulos, y solicitar aprobación en los hitos de la guía.
-4. Generar voz mediante ElevenLabs API cuando esté autorizada y configurada, con la voz del canal. No usar navegador para sintetizar. No asumir que una integración de ChatGPT equivale a una clave independiente de Python. Confirmar presupuesto antes de nuevas llamadas facturables.
-5. Montar con Remotion/FFmpeg y recursos locales. Revisar la salida real, legibilidad, narración, continuidad, audio, subtítulos y formato. Los contratos y una muestra silenciosa no equivalen a vídeo completo ni a aprobación editorial. Si un control de seguridad bloquea una acción, no eludirlo: registrar y derivar a ingeniería.
-6. Obtener aprobación del corte final y del destino exacto antes de publicación; nunca publicar o programar por defecto. Preservar derechos, evidencias, conformidad y disclosures de plataforma según la guía.
-7. Guardar evidencia por episodio y registrar feedback útil: modo y herramientas por etapa, versión de guion y plan, modelos (si se conocen), intentos, tokens, costes estimados frente a facturas, tiempo, assets, iteraciones, fallos e intervención humana. No confundir simulación con producción ni retención potencial con métricas reales. Mantener claves, episodios privados, audio/vídeo y logs sensibles fuera de GitHub.
+1. **Script.** Review the channel guide, profile, asset inventory, and related episodes. Propose and rank five original ideas when a topic has not been selected. Confirm the idea and capture the brief, sources, audience, constraints, and mode. Review the hook, factual grounding, humor, clarity, payoff, and channel fit. Approve the exact spoken text.
+2. **Audio.** Generate the approved script using the channel voice via the authorized ElevenLabs API. Listen, approve the take, and record its duration and measured phrase, pause, word, and action timings. Keep the approved script, take, and marks together.
+3. **Animation.** Build the storyboard, shots, actions, and captions from the approved timing. Reuse authorized assets with documented provenance. Review the animatic with narration. If dialogue changes, approve the revised script and align the animation to the new take.
+4. **Final review.** Assemble with Remotion/FFmpeg and local resources where authorized. Review the actual media for legibility, narration, continuity, sound, captions, and format. Log blocked execution and escalate to engineering. Obtain approval of the exact final cut and destination before scheduling or publishing. Preserve rights evidence and required disclosures.
+5. **Evidence.** Record the stage owner and mode, tool, version, attempts, model, tokens, estimated versus billed cost, elapsed time, assets, failures, and human intervention when known. Distinguish simulations from production results and hypotheses from measured audience outcomes. Keep credentials, private media, and sensitive logs out of GitHub. Write project records in English.
+
+## Delivery formats
+
+- Deliver vertical editorial previews as WebM/VP8 at 720 × 1280 and 30 fps, preserving duration. Generate the preview directly when supported and optimize for intelligible movement and captions.
+- Keep AVI, image sequences, and heavyweight files for justified technical tests, existing evidence, or explicit production needs. Preserve original sources and evidence.
+- Use a compatible compressed MP4 for an authorized release export. Keep the preview and release approval records distinct.
 
 ## Handoffs
 
-[Asistido](production-assisted.md) y [autónomo](production-agentic.md) comparten brief, guías, recursos, contratos y revisión. En modo híbrido creativo, asigna explícitamente cada etapa a uno de ellos antes de ejecutarla; conserva artefactos compatibles y registra qué cambió. Si un componente autónomo falla, informa y conserva la evidencia. No presentar una corrección manual como éxito autónomo; en un benchmark A/B, no cambiar de brazo en silencio.
+[Assisted](production-assisted.md) and [agentic](production-agentic.md) production share the brief, guides, assets, contracts, and review. For creative hybrid work, assign the mode of each stage before execution and record changes. Preserve failed attempts and identify manual interventions clearly. Keep benchmark arms consistent. Route shared pipeline issues through the [engineering protocol](engineering-development.md).
 
-Las deficiencias del sistema se trasladan a [ingeniería](engineering-development.md) mediante el registro compartido, sin reescribir la arquitectura durante una producción rutinaria. Los detalles privados permanecen en el episodio local; solo publicar en documentación compartida resúmenes no sensibles.
+## Starter prompt
 
-## Prompt breve
-
-> Produce un vídeo original para CANAL en modo MODO. Lee este protocolo, el específico del modo, la guía del canal y el estado compartido. Empieza por cinco ideas originales y su ranking, y respeta los gates editoriales y el presupuesto.
+> Produce an original video for CHANNEL in MODE. Read this protocol, the selected mode, the channel guide, and the shared status. Start with five original ideas and rank them. Follow the editorial approvals and authorized budget.

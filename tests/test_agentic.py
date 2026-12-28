@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import shutil
@@ -9,8 +10,9 @@ from unittest.mock import patch
 
 from contentflow.__main__ import ROOT, parser, run
 from contentflow.agentic.contracts import WorkflowConfig
+from contentflow.agentic.audio import ApprovedAudio
 from contentflow.agentic.providers import BudgetExceeded, Reply, TransientProviderError
-from contentflow.agentic.workflow import PlanningRejected, build_bundle, create_agentic_plan, execute, resume_agentic_plan
+from contentflow.agentic.workflow import AwaitingApprovedAudio, PlanningRejected, build_bundle, create_agentic_plan, execute, resume_agentic_plan
 from contentflow.agentic.artifact import review_artifact
 from contentflow.channels import load_channel, resolve_brief
 from contentflow.models import VideoPlan
@@ -88,6 +90,47 @@ class GraphTests(unittest.TestCase):
 
     def generate(self, job, provider, **kwargs):
         return create_agentic_plan(ROOT, job, BRIEF, CHANNEL, self.config(**kwargs), provider)
+
+    def test_audio_first_pauses_then_uses_exact_approved_marks(self):
+        provider = FakeProvider()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            job = root / "job"
+            job.mkdir()
+            recording = root / "public" / "voice.mp3"
+            recording.parent.mkdir()
+            recording.write_bytes(b"synthetic recording")
+            with self.assertRaises(AwaitingApprovedAudio):
+                self.generate(job, provider, audio_first=True)
+            self.assertEqual(provider.roles, ["ideas", "rank", "script", "script_review"])
+            script = (job / "script-for-approval.txt").read_bytes()
+            audio = ApprovedAudio.model_validate({
+                "approved": True, "channel_id": "ainsider",
+                "script_sha256": hashlib.sha256(script).hexdigest(),
+                "audio_sha256": hashlib.sha256(recording.read_bytes()).hexdigest(),
+                "voiceover": "voice.mp3", "duration_seconds": 6.01,
+                "word_timings": [
+                    {"word": word, "start": index + 0.1, "end": index + 0.6}
+                    for index, word in enumerate(script.decode().split())
+                ],
+            })
+            with self.assertRaises(AwaitingApprovedAudio):
+                resume_agentic_plan(job, provider)
+            with self.assertRaisesRegex(ValueError, "exact script"):
+                resume_agentic_plan(job, provider, root=root,
+                                    approved_audio=audio.model_copy(update={"script_sha256": "0" * 64}))
+            with patch("contentflow.agentic.audio.media_duration", return_value=6.01):
+                recording.write_bytes(b"changed")
+                with self.assertRaisesRegex(ValueError, "hash or measured duration"):
+                    resume_agentic_plan(job, provider, root=root, approved_audio=audio)
+                self.assertNotIn("visual", provider.roles)
+                recording.write_bytes(b"synthetic recording")
+                plan = resume_agentic_plan(job, provider, root=root, approved_audio=audio)
+            self.assertEqual(provider.roles[-2:], ["visual", "visual_review"])
+            self.assertEqual(provider.last_visual_payload["approved_audio_duration_seconds"], 6.01)
+            self.assertEqual(plan.voiceover, "voice.mp3")
+            self.assertEqual(plan.scenes[0].durationSeconds, 181 / 30)
+            self.assertEqual(plan.scenes[0].wordTimings, audio.word_timings)
 
     def test_structured_wait_why_visual_contract_passes_template_ids(self):
         class GroundableProvider(FakeProvider):

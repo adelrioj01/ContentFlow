@@ -17,7 +17,29 @@ Set secrets in your shell or a secrets manager (see `.env.example`; it is a temp
 For a brief, set `OPENAI_API_KEY` and `CONTENTFLOW_MODEL` to an available model that supports JSON mode.
 For ElevenLabs, set `ELEVENLABS_API_KEY` and the selected channel's voice environment variable (for AInsider: `ELEVENLABS_AINSIDER_VOICE_ID`). Legacy runs without a channel use `ELEVENLABS_VOICE_ID`. Optionally set `ELEVENLABS_MODEL_ID`. Never commit actual credentials.
 
-## One-command workflow
+## Production by stage
+
+1. **Script.** Approve the exact spoken text and save it as UTF-8 plain text.
+2. **Audio.** Generate the approved take from that text with the channel voice.
+
+   ```bash
+   python -m contentflow.narration --channel wait-why --approved-script path/to/script.txt --env-file .env
+   ```
+
+   Add `--dry-run` to validate the input without synthesis. The command writes
+   `out/narration/<id>/narration.json` with the script and audio hashes, measured
+   duration, and relative `voiceover` path. Listen to the take and record actual
+   phrase and word timings for shots and captions.
+3. **Animation.** Build the visual plan from the approved take and timings. Set the
+   plan's `voiceover` to the recorded path and use the exact spoken narration in
+   `narration`. Put measured word timings in story scenes when available. Render
+   with `python -m contentflow --channel wait-why --plan path/to/plan.json --voice-provider existing --technical-review`.
+   Review the resulting audiovisual cut before approving export.
+
+For LangGraph production, use the [audio-first workflow](docs/agentic-workflow.md#audio-first-production)
+to pause after the script and resume visual planning with an approved take and measured word marks.
+
+## Legacy one-command workflow
 
 Validate inputs without spending API credits or rendering:
 
@@ -47,6 +69,33 @@ Optional modes:
 - `--voice-id`, `--model`: override configured provider values.
 
 Each job saves its own plan, props, manifest and (when rendered) video under `out/jobs/<id>/`. Generated audio lives in `public/jobs/<id>/`. Keep that audio directory with the props if re-rendering. Credentials aren't recorded. External API requests may incur charges. The command never publishes anything.
+
+### Optional local-only story preview
+
+For editorial review of a frozen **silent image-layer story** (not a release or
+Remotion benchmark), `contentflow.local_preview` composes images with Pillow and
+writes a seekable 720x1280 VP8 WebM at 30 fps directly by default, respecting the
+user's lightweight preview preference. No AVI intermediate is written. It does
+not launch a browser, FFmpeg or other subprocess or contact providers; it checks
+the approved script, asset hashes, frame count, timeline, cues and VP8 samples
+in-process. Unsupported
+layouts, graphics, portrait presentations and audio fail closed. Use the same
+existing storyboard/asset pipeline; the output is intentionally distinct from
+Remotion. Episode review material stays in the local workspace.
+
+The optional `requirements-preview.txt` describes the Pillow dependency. For
+example, from the repository root on Windows, with Pillow already installed:
+
+```powershell
+python -m contentflow.local_preview --props path/to/silent-render-props.json --preflight path/to/silent-preflight.json --approved-script path/to/script-v2.json --output-dir out/human-review/new-local-preview --font C:/Windows/Fonts/arialbd.ttf
+```
+
+Output directories must be new and under `out/`. Full-resolution MJPEG AVI is
+available only with explicit `--format avi` for legacy diagnostics; do not use
+it for ordinary preview delivery. Exact typography, shadows and CTA geometry
+are approximate. Keep preview review, Remotion technical benchmarks and
+production approval separate; final publication uses compatible compressed
+output only after the relevant route and editorial gates are authorized.
 
 ## Agentic workflow (phase 2)
 
@@ -131,7 +180,6 @@ Brief JSON -> planner (optional LLM) -> Pydantic VideoPlan
 ## Legacy commands
 
 ```bash
-bun run voice
 bun run studio
 bun run render
 bun run check
@@ -161,12 +209,11 @@ The previous branch based on MoneyPrinterTurbo is historical third-party-derived
 For the local, no-network configuration check and the phase 4 pilot protocol,
 see [Phase 4 real validation](docs/phase4-real-validation.md).
 
-## Organización del proyecto
+## Project organization
 
-Consulta [las seis líneas de trabajo](docs/workstreams/README.md) y el
-[estado compartido](docs/workstreams/STATUS.md) antes de iniciar trabajo en
-una conversación de ContentFlow. Todas las líneas usan este repositorio y
-las mismas guías, sin duplicar la arquitectura.
+ContentFlow is the shared repository for AInsider and Wait Why. Both channels use the same planning, narration, rendering, and evaluation code. Each channel has its own profile, guide, and episodes.
+
+Read the [workstream index](docs/workstreams/README.md) and [shared status](docs/workstreams/STATUS.md) before starting. Start AInsider work from the [AInsider workstream](docs/workstreams/ainsider.md) and [channel guide](channels/ainsider.md).
 
 ## Local engineering increments (phases 4–9)
 - [Phase 4: visual staging v2](docs/phase4-visual-composition-007.md) and [evaluation hardening](docs/phase4-evaluation-hardening-007.md): cue-based composition, masked render review, routing replay and cost reconciliation.
@@ -185,11 +232,11 @@ python -m contentflow.studio --channel wait-why
 ```
 All existing release approvals remain required. These commands do not publish or purchase infrastructure.
 
-## Protocolos de producción e ingeniería
+## Production and engineering protocols
 
-- [Producción común](docs/workflows/production-common.md): reglas compartidas, elección de modo y handoffs híbridos creativos.
-- [Modo asistido](docs/workflows/production-assisted.md): ChatGPT/Codex y componentes locales.
-- [Modo autónomo](docs/workflows/production-agentic.md): Python/LangGraph y APIs independientes, todavía en validación.
-- [Desarrollo de ingeniería](docs/workflows/engineering-development.md): roadmap, evidencia, costes, seguridad y coordinación.
+- [Common production](docs/workflows/production-common.md) covers shared rules, mode selection, and handoffs.
+- [Assisted production](docs/workflows/production-assisted.md) uses ChatGPT/Codex and local components.
+- [Agentic production](docs/workflows/production-agentic.md) uses Python/LangGraph and independent APIs and remains under validation.
+- [Engineering development](docs/workflows/engineering-development.md) covers validation, costs, security, and coordination.
 
-El modo de producción es independiente del despliegue. Los tres modos pueden usar la producción local; el modo híbrido creativo no implica desplegar infraestructura cloud.
+All three editorial modes can run with local production and storage. Deployment is a separate engineering decision.

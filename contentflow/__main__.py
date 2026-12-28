@@ -24,6 +24,14 @@ class SetupError(RuntimeError):
     pass
 
 
+def mark_waiting_for_audio(job: Path, manifest: dict) -> Path:
+    manifest.update(status="awaiting_approved_audio", stage="audio")
+    manifest.pop("error_type", None)
+    write_json(job / "manifest.json", manifest)
+    print(f"Approve the script and attach measured narration: {job / 'script-for-approval.txt'}")
+    return job
+
+
 def write_json(path: Path, data: dict) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -34,6 +42,8 @@ def parser() -> argparse.ArgumentParser:
     source.add_argument("--brief", type=Path, help="Creative brief JSON (uses LLM unless --dry-run)")
     source.add_argument("--plan", type=Path, help="Existing render-ready JSON")
     source.add_argument("--resume-job", type=Path, help="Resume a saved agentic planning job only")
+    p.add_argument("--audio-first", action="store_true", help="Pause agentic planning for approved narration and measured word marks")
+    p.add_argument("--approved-audio", type=Path, help="Resume paused planning with approved narration metadata and word marks")
     p.add_argument("--bind-visuals", action="store_true", help="Bind a private silent Wait Why preview to verified local asset IDs")
     p.add_argument("--silent-sequence", action="store_true", help="Encode bound silent preview frames with installed FFmpeg instead of Remotion's encoder")
     p.add_argument("--asset-source-root", type=Path, help="Explicit original asset archive root for visual binding")
@@ -59,17 +69,26 @@ def parser() -> argparse.ArgumentParser:
 
 
 def resume_job(args: argparse.Namespace, root: Path) -> Path:
-    from .agentic.workflow import PlanningRejected, resume_agentic_plan
+    from .agentic.audio import ApprovedAudio
+    from .agentic.workflow import AwaitingApprovedAudio, PlanningRejected, resume_agentic_plan
     job = args.resume_job.resolve()
     jobs = (root / "out" / "jobs").resolve()
     if not job.is_relative_to(jobs) or job.parent != jobs or not (job / "workflow.json").is_file():
         raise SetupError("Select an existing agentic job directly under out/jobs/.")
+    audio = ApprovedAudio.model_validate_json(args.approved_audio.read_bytes()) if args.approved_audio else None
     if args.dry_run:
+        if audio is not None:
+            bundle = json.loads((job / "workflow.json").read_text(encoding="utf-8"))
+            script = (job / "script-for-approval.txt").read_bytes().decode("utf-8")
+            audio.verify_script(script, bundle["channel_id"])
+            audio.verify_recording(root)
         print("Saved agentic job exists; no API calls made.")
         return job
     manifest = json.loads((job / "manifest.json").read_text(encoding="utf-8"))
     # Resume planning only: never implicitly retry a paid voice or render operation.
     if (manifest.get("status") in {"planned", "prepared", "completed"} or manifest.get("stage") in {"voice", "render", "technical_review"}) and (job / "plan.json").is_file():
+        if audio is not None:
+            raise SetupError("This job already has a plan. Start a new job for a different take.")
         print(f"Creative plan already completed: {job / 'plan.json'}")
         return job
     manifest.update(status="running", stage="planning")
@@ -77,21 +96,30 @@ def resume_job(args: argparse.Namespace, root: Path) -> Path:
     trace = TraceRecorder(job / "trace.jsonl")
     try:
         with trace.span("planning_resume"):
-            plan = resume_agentic_plan(job)
+            plan = resume_agentic_plan(job, approved_audio=audio, root=root)
         write_json(job / "plan.json", plan.model_dump(exclude_none=True))
         manifest.update(status="planned", stage="done")
         manifest.pop("error_type", None)
         write_json(job / "manifest.json", manifest)
         print(f"Creative plan ready: {job / 'plan.json'}")
         return job
+    except AwaitingApprovedAudio:
+        return mark_waiting_for_audio(job, manifest)
     except Exception as exc:
-        manifest.update(status="blocked" if isinstance(exc, PlanningRejected) else "failed",
+        status = "blocked" if isinstance(exc, PlanningRejected) else "failed"
+        if audio is not None and isinstance(exc, ValueError):
+            status = "awaiting_approved_audio"
+        manifest.update(status=status,
                         error_type=type(exc).__name__)
         write_json(job / "manifest.json", manifest)
         raise
 
 
 def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
+    if args.approved_audio and not args.resume_job:
+        raise SetupError("--approved-audio requires --resume-job.")
+    if args.audio_first and (not args.brief or args.workflow != "agentic" or not args.plan_only):
+        raise SetupError("--audio-first requires --brief --workflow agentic --plan-only.")
     if args.resume_job:
         if args.bind_visuals or args.asset_source_root:
             raise SetupError("Resume planning first, then bind the saved plan in a separate private job.")
@@ -106,8 +134,9 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
         raise SetupError("--web-research requires --workflow agentic.")
     if args.retrieve_knowledge and (args.workflow != "agentic" or not args.brief or not args.plan_only):
         raise SetupError("--retrieve-knowledge requires --workflow agentic --brief --plan-only.")
-    if args.bind_visuals and (args.voice_provider != "none" or not args.asset_source_root):
-        raise SetupError("Visual binding requires --voice-provider none and --asset-source-root; review before narration.")
+    if args.bind_visuals and (not args.asset_source_root or
+                              (args.voice_provider != "none" and not (args.plan and args.voice_provider == "existing"))):
+        raise SetupError("Visual binding requires --asset-source-root and a silent preview or an existing timed plan.")
     if args.asset_source_root and not args.bind_visuals:
         raise SetupError("--asset-source-root requires --bind-visuals.")
     if args.silent_sequence and (not args.bind_visuals or args.voice_provider != "none"):
@@ -130,7 +159,8 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
         workflow_config = WorkflowConfig(model=configured_model or "dry-run", web_research=args.web_research,
                                          max_calls=args.max_calls, max_output_tokens=args.max_output_tokens,
                                          max_script_revisions=args.max_script_revisions,
-                                         max_visual_revisions=args.max_visual_revisions, execution_policy=policy, structured_visuals=args.bind_visuals)
+                                         max_visual_revisions=args.max_visual_revisions, execution_policy=policy,
+                                         structured_visuals=args.bind_visuals, audio_first=args.audio_first)
     technical_review = bool(workflow_config or args.technical_review or args.bind_visuals)
     source = args.brief or args.plan
     raw = source.read_text(encoding="utf-8")
@@ -148,6 +178,8 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
             raise SetupError(str(exc)) from exc
     else:
         channel = None
+    if args.audio_first and channel is None:
+        raise SetupError("--audio-first requires an explicit channel.")
     if args.bind_visuals and (not channel or channel.profile.channel_id != "wait-why"):
         raise SetupError("Visual binding currently supports explicit Wait Why channel only.")
     brief = resolve_brief(raw_brief, channel) if raw_brief is not None else None
@@ -166,6 +198,8 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
         check_assets(plan, public, args.voice_provider == "existing")
         if args.voice_provider == "existing" and not plan.voiceover:
             raise ValueError("--voice-provider existing requires a voiceover asset.")
+        if args.bind_visuals and args.voice_provider == "existing" and not all(s.wordTimings for s in plan.scenes):
+            raise SetupError("Visual binding with existing narration needs measured word timings in every scene.")
     if args.dry_run:
         if knowledge_context is not None:
             print(f"Frozen local knowledge context validated: {len(knowledge_context['items'])} references; no model requests.")
@@ -213,11 +247,14 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
             write_json(job / "brief.json", brief.model_dump())
             with trace.span("planning"):
                 if workflow_config:
-                    from .agentic.workflow import create_agentic_plan
-                    if knowledge_context is not None:
-                        plan = create_agentic_plan(root, job, brief, channel, workflow_config, knowledge_context=knowledge_context)
-                    else:
-                        plan = create_agentic_plan(root, job, brief, channel, workflow_config)
+                    from .agentic.workflow import AwaitingApprovedAudio, create_agentic_plan
+                    try:
+                        if knowledge_context is not None:
+                            plan = create_agentic_plan(root, job, brief, channel, workflow_config, knowledge_context=knowledge_context)
+                        else:
+                            plan = create_agentic_plan(root, job, brief, channel, workflow_config)
+                    except AwaitingApprovedAudio:
+                        return mark_waiting_for_audio(job, manifest)
                 else:
                     plan = create_plan(brief, root / "prompts" / "v1" / "plan.md", args.model,
                                        channel=channel, job=job, max_output_tokens=args.max_output_tokens, execution_policy=policy)
@@ -229,7 +266,10 @@ def run(args: argparse.Namespace, root: Path = ROOT) -> Path | None:
             write_json(job / "manifest.json", manifest)
             with trace.span("visual_binding"):
                 catalog=VerifiedCatalog(root/"channels/wait-why.assets.json",args.asset_source_root,public,"wait-why")
-                plan, binding=bind_plan(plan,catalog)
+                if args.voice_provider == "existing":
+                    plan, binding = bind_plan(plan, catalog, preserve_narration=True)
+                else:
+                    plan, binding = bind_plan(plan, catalog)
                 write_json(job / "visual-binding.json", binding)
             manifest.update(visual_binding="verified_local_preview", editorial_approval_required=True)
         check_assets(plan, public, args.voice_provider == "existing")

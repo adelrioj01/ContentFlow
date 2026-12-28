@@ -112,8 +112,9 @@ def narration_beats(narration: str, max_words: int = 26) -> list[dict]:
 
 
 def assemble_visual(draft: VisualPlanDraft | GroundableVisualPlanDraft, brief: Brief, channel_id: str | None,
-                    headline: str, narration: str, call_to_action: str, *, max_words: int = 26) -> VideoPlan:
-    beats = narration_beats(narration, max_words)
+                    headline: str, narration: str, call_to_action: str, *, max_words: int = 26,
+                    measured_beats: list[dict] | None = None) -> VideoPlan:
+    beats = measured_beats if measured_beats is not None else narration_beats(narration, max_words)
     if [scene.beatId for scene in draft.scenes] != [beat["beatId"] for beat in beats]:
         raise ValueError("Visual draft must include each beat exactly once and in order.")
     scenes = [CreativeSceneDraft.model_validate(
@@ -121,14 +122,20 @@ def assemble_visual(draft: VisualPlanDraft | GroundableVisualPlanDraft, brief: B
         for scene, beat in zip(draft.scenes, beats)]
     plan = assemble_draft(CreativePlanDraft(headline=headline, scenes=scenes,
                                            callToAction=call_to_action), brief, channel_id)
+    data = plan.model_dump(exclude_none=True)
+    if measured_beats is not None:
+        data["narration"] = narration
+        for scene, beat in zip(data["scenes"], measured_beats):
+            start = beat["start_seconds"]
+            scene.update(layout="story", durationSeconds=beat["suggested_seconds"],
+                         wordTimings=[{"word": word["word"], "start": word["start"] - start,
+                                       "end": word["end"] - start} for word in beat["word_timings"]])
     if isinstance(draft, GroundableVisualPlanDraft):
         if channel_id != "wait-why":
             raise ValueError("Groundable visual templates support Wait Why only.")
-        data=plan.model_dump(exclude_none=True)
         for scene, candidate in zip(data["scenes"], draft.scenes):
             scene["visualTemplate"]=candidate.visualTemplate
-        return VideoPlan.model_validate(data)
-    return plan
+    return VideoPlan.model_validate(data)
 
 
 VISUAL_BEAT_INSTRUCTIONS = """

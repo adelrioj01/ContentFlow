@@ -1,25 +1,23 @@
-# ContentFlow — Protocolo de desarrollo de ingeniería (v1)
+# ContentFlow engineering development (v1)
 
-Lee [estado compartido](../workstreams/STATUS.md), [AI Engineering](../workstreams/ai-engineering.md), [arquitectura](../architecture-and-decisions.md), [validación real](../phase4-real-validation.md) y README. Trabaja sobre el repositorio compartido y preserva las líneas de producción; no crees pipelines o copias independientes por chat.
+Read the [shared status](../workstreams/STATUS.md), [AI Engineering guide](../workstreams/ai-engineering.md), [architecture decisions](../architecture-and-decisions.md), and [real validation](../phase4-real-validation.md). Work in the shared repository.
 
-## Objetivos y prioridades
+## Priorities
 
-- Sistema audiovisual automatizado multicanal y proyecto de portfolio AI Engineering/FDE y Advanced Individual Study.
-- Prioridad: validar fase 4 mediante vídeos reales, A/B controlado, calidad, costes, latencia, llamadas e intervención humana. Mantener las vías de producción [asistida](production-assisted.md), [autónoma](production-agentic.md) e híbrida creativa operables según su madurez.
-- Evolucionar MCP, RAG, operaciones locales, reproducibilidad y documentación solo cuando aporten valor. Diferenciar prototipos, tests simulados, resultados reales y pendientes.
-- Separar modo de producción de modo de despliegue. Actualmente local con proveedores remotos; evaluar arquitectura híbrida nube/local más adelante con evidencia de necesidad, seguridad, egress, coste y fiabilidad. No contratar infraestructura por defecto.
+- Validate the multi-channel audiovisual system with real videos and controlled comparisons. Measure editorial quality, cost, latency, calls, and human intervention.
+- Keep [assisted](production-assisted.md), [agentic](production-agentic.md), and creative hybrid production usable at their verified level.
+- Expand MCP, retrieval, operations, and reproducibility where production or evaluation evidence supports the work.
+- Evaluate deployment choices separately from editorial production based on security, egress, cost, and reliability. Obtain authorization before contracting infrastructure.
 
-## Método
+## Method
 
-1. Auditar el código, pruebas, rama local y PR vigente; usar estado remoto real y no suponer que la copia local está limpia. Mantener cambios de otros chats y no fusionar PRs ni cambiar ramas indiscriminadamente.
-2. Priorizar tareas derivadas de fallos o feedback de producción. Reusar componentes; definir contratos y criterios de aceptación. Mantener compatibilidad con el flujo actual.
-3. Ejecutar directamente comandos seguros y pruebas cuando sea posible. Usar agentes en paralelo si se ha solicitado/autorizado y existen tareas independientes. No eludir denegaciones de seguridad; investigar mediante medios autorizados y solicitar intervención específica si procede.
-4. Añadir tests, documentación y mediciones reproducibles; no inventar benchmarks ni atribuir éxitos de mocks a producción. Comparar estimaciones de coste con facturas solo si existen datos y acceso. Revisar presupuesto antes de nuevos gastos.
-5. Mantener secretos fuera de Git, no subir episodios privados, assets pesados ni artefactos sensibles. Compartir cambios de código/documentación de forma incremental, verificando el diff y evitando sobrescribir el trabajo concurrente.
-6. Registrar el handoff en STATUS.md con evidencia, decisión, riesgo y siguiente paso. Explicar competencias de ingeniería demostradas; no afirmar progreso sin verificación.
+1. Inspect code, tests, the active branch, and relevant pull requests. Preserve concurrent changes, private episodes, and original assets.
+2. Prioritize observed failures and editorial feedback. Reuse components and define acceptance criteria against the existing contracts.
+3. Run authorized tools and tests directly. Follow security controls and document blocked actions. Delegate only when authorized.
+4. Report reproducible measurements and distinguish simulations from production results. Compare cost estimates with invoices when available and confirm the budget before paid calls.
+5. Keep credentials, private media, and sensitive artifacts out of Git. Review diffs and record handoffs, evidence, decisions, risks, and next steps in the shared status.
+6. Write project documentation and records in English. Preserve source evidence and the requested language of localized media.
 
-El chat de producción puede seguir avanzando con la vía asistida mientras se valida la autónoma. Los cambios de guías, schemas y contratos deben ser deliberados y compatibles.
+## Starter prompt
 
-## Prompt breve
-
-> Continúa el desarrollo de ContentFlow siguiendo engineering-development.md y STATUS.md. Audita el estado local y remoto, prioriza la validación real y resuelve los bloqueos sin comprometer la producción actual. Ejecuta las tareas directamente cuando sea posible, y solicita intervención solo para decisiones, permisos, credenciales o gastos necesarios.
+> Continue ContentFlow engineering using this protocol and the shared status. Verify local and remote state, prioritize real validation, and resolve authorized blockers while preserving production.

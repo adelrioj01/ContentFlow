@@ -11,20 +11,62 @@ flowchart TD
     I --> R[Ranking agent]
     R --> S[Script writer]
     S --> C[Script critic]
-    C -->|Pass| V[Visual planner]
+    C -->|Pass in audio-first production| N[Approved recording and word marks]
+    N --> V[Visual planner]
+    C -->|Legacy benchmark| V
     C -->|Retry available| S
     C -->|Exhausted| X[Blocked]
     V --> Q[Visual-plan critic]
     Q -->|Pass| P[Validated VideoPlan]
     Q -->|Retry available| V
     Q -->|Exhausted| X
-    P --> T[Voice and Remotion]
+    P --> T[Remotion with the approved take]
     T --> A[Technical artifact gate]
     A -->|Pass| H[Human review required]
     A -->|Fail| X
 ```
 
-## Run
+## Audio-first production
+
+Start a planning job with a channel-specific brief. LangGraph stops after the
+script critic, writes `script-for-approval.txt` inside the job, and waits.
+
+```bash
+python -m contentflow --brief channel-brief.json --workflow agentic --audio-first --plan-only
+python -m contentflow.narration --channel wait-why --approved-script out/jobs/JOB_ID/script-for-approval.txt --env-file .env
+```
+
+Approve the exact script before the second command. Listen to the take, check it
+against the script, and measure its word boundaries. Copy the generated
+`narration.json` to an approval file. Keep its channel, script hash, audio hash,
+voiceover path and measured duration. Add `"approved": true` and
+`"word_timings"` with one `{"word": "...", "start": 0.1, "end": 0.4}` object per
+spoken word in order. Times are absolute seconds from the start of the final take.
+Copy each token as written in the script, including punctuation. Submit this file
+only after reviewing the take and its marks.
+
+```bash
+python -m contentflow --resume-job out/jobs/JOB_ID --approved-audio approved-audio.json --env-file .env
+```
+
+The visual roles receive the measured timeline. Application code fixes scenes to
+that timeline, attaches scene-relative word marks, and retains the approved audio.
+Adjacent beats merge if there is no suitable frame boundary between words.
+The resume command saves `plan.json` for review. It ends before rendering.
+
+Attach verified visuals or use the Wait Why catalog binder for supported scenes.
+The binder adds local visual assets while keeping the existing audio and timings.
+
+```bash
+python -m contentflow --channel wait-why --plan out/jobs/JOB_ID/plan.json --voice-provider existing --bind-visuals --asset-source-root assets-local/wait-why-legacy --technical-review
+```
+
+To request the supported Wait Why template IDs from the visual planner itself,
+add `--bind-visuals --asset-source-root assets-local/wait-why-legacy --voice-provider none` to the
+initial planning command. In that command the flags select the template contract,
+and audio still enters through the approval step.
+
+## Legacy planning and benchmarks
 
 Install the dependencies in requirements.txt; configure OPENAI_API_KEY and
 CONTENTFLOW_MODEL (a model supporting Chat Completions JSON mode; the optional

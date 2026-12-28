@@ -27,6 +27,8 @@ def recovery_bundle(root: Path, source: Path) -> dict:
     original = json.loads((source / "workflow.json").read_text(encoding="utf-8"))
     report = json.loads(report_path.read_text(encoding="utf-8"))
     config = WorkflowConfig.model_validate(original["config"])
+    if config.audio_first:
+        raise ValueError("This recovery command accepts legacy benchmark arms only.")
     reviews = report.get("script_reviews", [])
     if report.get("reason") != "visual_review_limit" or not reviews:
         raise ValueError("Source must be a visual-stage rejection.")
