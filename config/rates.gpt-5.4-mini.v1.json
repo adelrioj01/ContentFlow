@@ -1,0 +1,8 @@
+{
+  "model": "gpt-5.4-mini-2026-03-17",
+  "currency": "USD",
+  "input_per_million": 0.75,
+  "output_per_million": 4.5,
+  "web_tool_per_call": 0,
+  "price_as_of": "2026-12-24"
+}

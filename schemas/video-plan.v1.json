@@ -1,0 +1,583 @@
+{
+  "$defs": {
+    "FollowCta": {
+      "additionalProperties": false,
+      "description": "Optional final shot button. Audio plays from its entrance, including any pre-roll.",
+      "properties": {
+        "label": {
+          "default": "Follow",
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "confirmedLabel": {
+          "default": "Following",
+          "minLength": 1,
+          "title": "Confirmedlabel",
+          "type": "string"
+        },
+        "durationSeconds": {
+          "default": 1.5,
+          "maximum": 3,
+          "minimum": 0.5,
+          "title": "Durationseconds",
+          "type": "number"
+        },
+        "confirmAfterSeconds": {
+          "default": 0.67,
+          "exclusiveMinimum": 0,
+          "title": "Confirmafterseconds",
+          "type": "number"
+        },
+        "audio": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Audio"
+        },
+        "audioVolume": {
+          "default": 0.2,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Audiovolume",
+          "type": "number"
+        }
+      },
+      "title": "FollowCta",
+      "type": "object"
+    },
+    "GraphicLabel": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 28,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "value": {
+          "maxLength": 18,
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        },
+        "revealAtWord": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revealatword"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "title": "GraphicLabel",
+      "type": "object"
+    },
+    "Scene": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "body": {
+          "minLength": 1,
+          "title": "Body",
+          "type": "string"
+        },
+        "durationSeconds": {
+          "maximum": 180,
+          "minimum": 0.5,
+          "title": "Durationseconds",
+          "type": "number"
+        },
+        "accent": {
+          "default": "#B7FF3C",
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "title": "Accent",
+          "type": "string"
+        },
+        "image": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Image"
+        },
+        "caption": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Caption"
+        },
+        "layout": {
+          "anyOf": [
+            {
+              "const": "story",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Layout"
+        },
+        "layers": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/StoryLayer"
+              },
+              "maxItems": 32,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Layers"
+        },
+        "captionWords": {
+          "anyOf": [
+            {
+              "enum": [
+                1,
+                2
+              ],
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Captionwords"
+        },
+        "captionY": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Captiony"
+        },
+        "wordTimings": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/WordTiming"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wordtimings"
+        },
+        "visualTemplate": {
+          "anyOf": [
+            {
+              "enum": [
+                "phone",
+                "products",
+                "receipts",
+                "conversation",
+                "calendar",
+                "ledger",
+                "reaction",
+                "payoff"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Visualtemplate"
+        },
+        "graphic": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StoryGraphic"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "title",
+        "body",
+        "durationSeconds"
+      ],
+      "title": "Scene",
+      "type": "object"
+    },
+    "StoryGraphic": {
+      "additionalProperties": false,
+      "description": "Bound, deterministic graphic; no generated media or arbitrary HTML.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "phone",
+            "receipts",
+            "calendar",
+            "ledger",
+            "stack",
+            "bricks"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "x": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Y",
+          "type": "number"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Width",
+          "type": "number"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Height",
+          "type": "number"
+        },
+        "count": {
+          "default": 1,
+          "maximum": 3,
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "labels": {
+          "items": {
+            "$ref": "#/$defs/GraphicLabel"
+          },
+          "maxItems": 3,
+          "title": "Labels",
+          "type": "array"
+        },
+        "countRevealAtWord": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Countrevealatword"
+        }
+      },
+      "required": [
+        "kind",
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "title": "StoryGraphic",
+      "type": "object"
+    },
+    "StoryLayer": {
+      "additionalProperties": false,
+      "description": "An independently composited image, positioned in normalized frame coordinates.",
+      "properties": {
+        "image": {
+          "minLength": 1,
+          "title": "Image",
+          "type": "string"
+        },
+        "x": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Y",
+          "type": "number"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Width",
+          "type": "number"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Height",
+          "type": "number"
+        },
+        "endX": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Endx"
+        },
+        "endY": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Endy"
+        },
+        "presentation": {
+          "anyOf": [
+            {
+              "const": "portrait",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Presentation"
+        },
+        "contactShadow": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Contactshadow"
+        },
+        "revealAtWord": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revealatword"
+        }
+      },
+      "required": [
+        "image",
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "title": "StoryLayer",
+      "type": "object"
+    },
+    "WordTiming": {
+      "additionalProperties": false,
+      "properties": {
+        "word": {
+          "minLength": 1,
+          "title": "Word",
+          "type": "string"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "number"
+        }
+      },
+      "required": [
+        "word",
+        "start",
+        "end"
+      ],
+      "title": "WordTiming",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "headline": {
+      "minLength": 1,
+      "title": "Headline",
+      "type": "string"
+    },
+    "narration": {
+      "minLength": 1,
+      "title": "Narration",
+      "type": "string"
+    },
+    "scenes": {
+      "items": {
+        "$ref": "#/$defs/Scene"
+      },
+      "maxItems": 60,
+      "minItems": 1,
+      "title": "Scenes",
+      "type": "array"
+    },
+    "voiceover": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Voiceover"
+    },
+    "voiceVolume": {
+      "default": 1,
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Voicevolume",
+      "type": "number"
+    },
+    "music": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Music"
+    },
+    "musicVolume": {
+      "default": 0.08,
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Musicvolume",
+      "type": "number"
+    },
+    "handle": {
+      "default": "@AInsider",
+      "minLength": 1,
+      "title": "Handle",
+      "type": "string"
+    },
+    "callToAction": {
+      "default": "Sígueme para más",
+      "minLength": 1,
+      "title": "Calltoaction",
+      "type": "string"
+    },
+    "brandName": {
+      "default": "AINSIDER",
+      "minLength": 1,
+      "title": "Brandname",
+      "type": "string"
+    },
+    "brandTagline": {
+      "default": "IA PRÁCTICA",
+      "title": "Brandtagline",
+      "type": "string"
+    },
+    "followCta": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FollowCta"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "headline",
+    "narration",
+    "scenes"
+  ],
+  "title": "VideoPlan",
+  "type": "object"
+}

@@ -1,0 +1,26 @@
+{
+  "version": "1.0",
+  "score_range": [
+    0,
+    100
+  ],
+  "pass_threshold": 80,
+  "categories": {
+    "technical_integrity": 20,
+    "visual_quality": 20,
+    "audio_quality": 15,
+    "captions": 15,
+    "editorial_quality": 20,
+    "integrity_and_platform_readiness": 10
+  },
+  "blocking_failures": [
+    "decode_failure",
+    "unexpected_missing_audio",
+    "severe_caption_mismatch",
+    "unsupported_material_claim",
+    "unlicensed_media",
+    "required_disclosure_missing"
+  ],
+  "max_automatic_repair_cycles": 1,
+  "status": "partially_implemented_technical_and_sampled_visual_diagnostics_full_rubric_requires_human_review"
+}

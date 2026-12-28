@@ -1,0 +1,22 @@
+{
+  "version": "1.0",
+  "scope": "silent_render_editorial_review",
+  "weights": {
+    "hook": 15,
+    "visual_storytelling": 25,
+    "composition": 20,
+    "caption_readability": 15,
+    "continuity": 15,
+    "payoff": 10
+  },
+  "pass_threshold": 80,
+  "criteria": {
+    "hook": "The opening visually communicates an observable problem or question.",
+    "visual_storytelling": "The action, objects, figures and graphics make the narrative understandable without audio; no misleading claims.",
+    "composition": "Readable mobile framing, consistent scale, contact, perspective and foreground/background relationships.",
+    "caption_readability": "Captions and graphics are readable, in safe zones and coherent at normal playback speed.",
+    "continuity": "Scene changes, poses and movement maintain spatial and narrative continuity; avoid unexplained repetitions.",
+    "payoff": "The closing visual conveys the consequence or explanation and resolves the opening."
+  },
+  "scoring": "Use integers 0-100. 0 absent, 50 major defects, 80 acceptable for silent editorial review, 100 exceptional. Evidence is required per criterion; a blocker overrides a numerical pass. This does not measure real retention, voice, legal clearance or release eligibility."
+}

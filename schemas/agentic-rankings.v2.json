@@ -1,0 +1,78 @@
+{
+  "$defs": {
+    "Rank": {
+      "additionalProperties": false,
+      "properties": {
+        "idea_id": {
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "title": "Idea Id",
+          "type": "string"
+        },
+        "relevance": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Relevance",
+          "type": "integer"
+        },
+        "novelty": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Novelty",
+          "type": "integer"
+        },
+        "hook": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Hook",
+          "type": "integer"
+        },
+        "payoff": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Payoff",
+          "type": "integer"
+        },
+        "feasibility": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Feasibility",
+          "type": "integer"
+        },
+        "rationale": {
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        }
+      },
+      "required": [
+        "idea_id",
+        "relevance",
+        "novelty",
+        "hook",
+        "payoff",
+        "feasibility",
+        "rationale"
+      ],
+      "title": "Rank",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "rankings": {
+      "items": {
+        "$ref": "#/$defs/Rank"
+      },
+      "maxItems": 5,
+      "minItems": 3,
+      "title": "Rankings",
+      "type": "array"
+    }
+  },
+  "required": [
+    "rankings"
+  ],
+  "title": "Rankings",
+  "type": "object"
+}

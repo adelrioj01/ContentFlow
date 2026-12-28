@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "headline": "Small payments add up",
+  "narration": "Johnny, three payments of twenty make sixty. Add the monthly cost before you buy.",
+  "brandName": "Wait, Why?",
+  "brandTagline": "The hidden logic behind everyday life.",
+  "handle": "@waitwhy-preview",
+  "callToAction": "Follow",
+  "scenes": [
+    {
+      "title": "Johnny and Professor Eustace",
+      "body": "Local preview of the original character artwork layered over the approved living room.",
+      "durationSeconds": 4,
+      "layout": "story",
+      "image": "channel-assets/wait-why/backgrounds/salon-imagegen-v1.png",
+      "layers": [
+        {"image": "channel-assets/wait-why/characters/jonatan-frente.png", "x": 0.02, "y": 0.45, "width": 0.42, "height": 0.315},
+        {"image": "channel-assets/wait-why/characters/don-eustaquio-frente.png", "x": 0.55, "y": 0.43, "width": 0.42, "height": 0.315},
+        {"image": "channel-assets/wait-why/props/mesa-imagegen-v1.png", "x": 0.44, "y": 0.66, "width": 0.47, "height": 0.14}
+      ],
+      "caption": "Johnny, three payments of twenty make sixty.",
+      "captionWords": 2,
+      "captionY": 0.85
+    },
+    {
+      "title": "Keep the monthly total in mind",
+      "body": "Local movement test on the existing park background. This is a simple interpolation preview, not a finished walk cycle.",
+      "durationSeconds": 4,
+      "layout": "story",
+      "image": "channel-assets/wait-why/backgrounds/parque-imagegen-v1.png",
+      "layers": [
+        {"image": "channel-assets/wait-why/characters/jonatan-perfil.png", "x": 0.07, "y": 0.46, "width": 0.25, "height": 0.1875, "endX": 0.62, "endY": 0.46}
+      ],
+      "caption": "Add the monthly cost before you buy.",
+      "captionWords": 2,
+      "captionY": 0.75
+    }
+  ],
+  "followCta": {
+    "label": "Follow",
+    "confirmedLabel": "Following",
+    "durationSeconds": 1.5,
+    "confirmAfterSeconds": 0.67,
+    "audio": "channel-assets/wait-why/audio/cierre-sfx.wav",
+    "audioVolume": 0.8
+  }
+}
